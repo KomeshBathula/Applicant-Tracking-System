@@ -137,7 +137,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             window.open(url, '_blank');
         } catch (error) {
             console.error('Error viewing resume:', error);
-            alert('Failed to load resume. You may not have permission to view this file.');
+            showNotification('Unable to open your resume. Please try again or upload it again if the problem persists.', 'error');
         }
     };
 
