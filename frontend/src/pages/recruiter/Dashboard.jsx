@@ -12,6 +12,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const { user, logout, checkUsername } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
+    const [dashboardNotice, setDashboardNotice] = useState(null);
+    const notifyDashboard = (text, type = 'error') => setDashboardNotice({ text, type });
+
     const setActiveTab = (tab) => navigate(`/recruiter/${tab}`);
 
     // Recruiters Management State (Company Admin)
@@ -236,7 +239,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             window.open(url, '_blank');
         } catch (error) {
             console.error('Error viewing resume:', error);
-            alert('Failed to load resume. You may not have permission to view this file.');
+            notifyDashboard('Failed to load resume. You may not have permission to view this file.');
         }
     };
 
@@ -352,7 +355,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             await api.patch(`/company-admin/recruiters/${recruiterId}/status?enabled=${!currentEnabled}`);
             fetchRecruiters(recruiterPage);
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to update recruiter status.');
+            notifyDashboard(err.response?.data?.message || 'Failed to update recruiter status.');
         }
     };
 
@@ -386,13 +389,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
         try {
             const res = await api.post('/jobs', jobData);
             if (res.data && res.data.success) {
-                alert('Job posting created successfully!');
+                notifyDashboard('Job posting created successfully!', 'success');
                 setIsCreating(false);
                 fetchJobs({}, 0);
                 fetchStats();
             }
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to create job posting');
+            notifyDashboard(err.response?.data?.message || 'Failed to create job posting');
         }
     };
 
@@ -400,14 +403,14 @@ const Dashboard = ({ section = 'dashboard' }) => {
         try {
             const res = await api.put(`/jobs/${editingJob.id}`, jobData);
             if (res.data && res.data.success) {
-                alert('Job posting updated successfully!');
+                notifyDashboard('Job posting updated successfully!', 'success');
                 setIsEditing(false);
                 setEditingJob(null);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
             }
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to update job posting');
+            notifyDashboard(err.response?.data?.message || 'Failed to update job posting');
         }
     };
 
@@ -416,12 +419,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
             try {
                 const res = await api.delete(`/jobs/${jobId}`);
                 if (res.data && res.data.success) {
-                    alert('Job posting deleted successfully!');
+                    notifyDashboard('Job posting deleted successfully!', 'success');
                     fetchJobs(searchFilters, currentPage);
                     fetchStats();
                 }
             } catch (err) {
-                alert(err.response?.data?.message || 'Failed to delete job posting');
+                notifyDashboard(err.response?.data?.message || 'Failed to delete job posting');
             }
         }
     };
@@ -569,6 +572,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
             roleTitle={roleTitle}
             roleColor={roleColor}
         >
+            {dashboardNotice && (
+                <div className={`alert ${dashboardNotice.type === 'success' ? 'alert-success' : 'alert-danger'}`} role={dashboardNotice.type === 'success' ? 'status' : 'alert'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <span>{dashboardNotice.text}</span>
+                    <button type="button" className="btn btn-ghost btn-sm" aria-label="Dismiss message" onClick={() => setDashboardNotice(null)}>✕</button>
+                </div>
+            )}
             {activeTab === 'dashboard' && (
                 <div>
                     {isCompanyAdmin ? (
@@ -693,8 +702,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             <strong style={{ color: 'var(--text-primary)', display: 'block', marginTop: '0.15rem' }}>{user?.email}</strong>
                                         </div>
                                         <div>
-                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem', display: 'block' }}>System Status</span>
-                                            <span className="badge badge-success">Online & Secure</span>
+                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem', display: 'block' }}>Account Role</span>
+                                            <span className="badge">{roleTitle}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1584,11 +1593,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const handleSaveInterview = async (e) => {
         e.preventDefault();
         if (!schedScheduledAt) {
-            alert('Please select date and time.');
+            showSubNotification('Please select date and time.', 'error');
             return;
         }
         if (!schedInterviewerId) {
-            alert('Please select an interviewer.');
+            showSubNotification('Please select an interviewer.', 'error');
             return;
         }
         setIsSavingInterview(true);
@@ -1758,7 +1767,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             window.open(url, '_blank');
         } catch (error) {
             console.error('Error viewing resume:', error);
-            alert('Failed to load resume. You may not have permission to view this file.');
+            showSubNotification('Failed to load resume. You may not have permission to view this file.', 'error');
         }
     };
 

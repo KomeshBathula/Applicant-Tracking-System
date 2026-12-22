@@ -6,6 +6,9 @@ import api from '../../services/api';
 const Dashboard = ({ section = 'dashboard' }) => {
     const { user, checkUsername } = useContext(AuthContext);
     const activeTab = section;
+    const [dashboardNotice, setDashboardNotice] = useState(null);
+    const notifyDashboard = (text, type = 'error') => setDashboardNotice({ text, type });
+
 
     // Paginated Users State (Super Admin User Management)
     const [usersData, setUsersData] = useState({ content: [], totalPages: 0, totalElements: 0, number: 0, size: 10 });
@@ -174,7 +177,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             await api.patch(`/admin/users/${userId}/status?enabled=${!currentEnabled}`);
             fetchUsers();
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to update user status.');
+            notifyDashboard(err.response?.data?.message || 'Failed to update user status.');
         }
     };
 
@@ -236,6 +239,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
             roleTitle="Super Administrator"
             roleColor="var(--danger-color)"
         >
+            {dashboardNotice && (
+                <div className={`alert ${dashboardNotice.type === 'success' ? 'alert-success' : 'alert-danger'}`} role={dashboardNotice.type === 'success' ? 'status' : 'alert'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <span>{dashboardNotice.text}</span>
+                    <button type="button" className="btn btn-ghost btn-sm" aria-label="Dismiss message" onClick={() => setDashboardNotice(null)}>✕</button>
+                </div>
+            )}
             {activeTab === 'dashboard' && (
                 <div>
                     <div className="card" style={{ background: 'linear-gradient(135deg, var(--danger-light) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--border-color)' }}>
