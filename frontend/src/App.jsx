@@ -77,8 +77,8 @@ function App() {
                             } 
                         />
                         <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard section="users" /></ProtectedRoute>} />
-                        <Route path="/admin/roles" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard section="roles" /></ProtectedRoute>} />
-                        <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard section="settings" /></ProtectedRoute>} />
+                        <Route path="/admin/roles" element={<Navigate to="/admin/users" replace />} />
+                        <Route path="/admin/settings" element={<Navigate to="/admin/users" replace />} />
 
                         {/* Security & Error Handlers */}
                         <Route path="/unauthorized" element={<Unauthorized />} />

@@ -9,7 +9,7 @@ import Pagination from '../../components/Pagination';
 import JobForm from '../../components/JobForm';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, logout, checkUsername } = useContext(AuthContext);
+    const { user, checkUsername } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
@@ -363,6 +363,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
         document.title = "Recruiter Dashboard - ATS";
         if (activeTab === 'dashboard') {
             fetchStats();
+            if (user?.role?.replace('ROLE_', '') !== 'COMPANY_ADMIN') {
+                fetchInterviews();
+            }
         } else if (activeTab === 'jobs') {
             fetchJobs({}, 0);
         } else if (activeTab === 'candidates') {
@@ -374,7 +377,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } else if (activeTab === 'recruiters') {
             fetchRecruiters(0);
         }
-    }, [activeTab]);
+    }, [activeTab, user]);
 
     const handleSearch = (filters) => {
         setSearchFilters(filters);
@@ -439,7 +442,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const isSuperAdmin = userRoleClean === 'ADMIN';
 
     const roleTitle = isCompanyAdmin ? 'Company Admin' : isSuperAdmin ? 'Super Admin' : 'Recruiter';
-    const roleColor = isCompanyAdmin ? 'var(--primary-color)' : isSuperAdmin ? 'var(--danger-color)' : 'var(--success-color)';
 
     const navigationItems = isCompanyAdmin ? [
         { 
@@ -570,7 +572,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
             activeTab={activeTab}
             navigationItems={navigationItems}
             roleTitle={roleTitle}
-            roleColor={roleColor}
         >
             {dashboardNotice && (
                 <div className={`alert ${dashboardNotice.type === 'success' ? 'alert-success' : 'alert-danger'}`} role={dashboardNotice.type === 'success' ? 'status' : 'alert'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
@@ -581,32 +582,26 @@ const Dashboard = ({ section = 'dashboard' }) => {
             {activeTab === 'dashboard' && (
                 <div>
                     {isCompanyAdmin ? (
-                        /* Enterprise Company Admin Dashboard */
                         <div>
-                            <div className="card" style={{ background: 'linear-gradient(135deg, var(--primary-light) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--border-color)' }}>
-                                <div className="card-body" style={{ padding: '2.5rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div className="page-heading">
                                     <div>
-                                        <h1 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>Company Admin Console: {user?.companyName || 'Enterprise'}</h1>
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: '640px' }}>Provision recruiters, manage company job listings, and configure multi-provider AI screening parameters.</p>
+                                        <h1>{user?.companyName || 'Company'} administration</h1>
+                                        <p>Recruiters, job postings, and screening configuration.</p>
                                     </div>
                                     <button
                                         className="btn btn-primary"
                                         onClick={() => setShowAddRecruiterModal(true)}
-                                        style={{ fontWeight: 700, padding: '0.75rem 1.25rem' }}
                                     >
-                                        + Add Recruiter
+                                        Add recruiter
                                     </button>
-                                </div>
                             </div>
 
-                            <div className="dashboard-grid dashboard-grid-3" style={{ marginTop: '1.5rem' }}>
+                            <div className="dashboard-grid dashboard-grid-3">
                                 <div className="card">
                                     <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Company Recruiters</div>
-                                        <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.35rem', color: 'var(--text-primary)' }}>
-                                            {recruitersData.totalElements || 0}
-                                        </div>
-                                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>Managed team members</p>
+                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Recruiter team</div>
+                                        <p style={{ marginTop: '0.35rem' }}>Manage company recruiter accounts.</p>
+                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('recruiters')}>Manage recruiters</button>
                                     </div>
                                 </div>
 
@@ -614,33 +609,28 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                     <div className="card-body" style={{ padding: '1.5rem' }}>
                                         <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Active Job Postings</div>
                                         <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.35rem', color: 'var(--text-primary)' }}>
-                                            {stats.openJobs || 0}
+                                            {loadingStats ? 'Loading…' : stats.openJobs || 0}
                                         </div>
-                                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>Company postings online</p>
                                     </div>
                                 </div>
 
                                 <div className="card">
                                     <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>AI Screening Engine</div>
-                                        <div style={{ fontSize: '1.25rem', fontWeight: 700, marginTop: '0.5rem', color: 'var(--primary-color)' }}>
-                                            {aiConfig.enabled ? (aiConfig.aiProvider || 'Active') : 'Disabled'}
-                                        </div>
-                                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                                            {aiConfig.enabled ? `Model: ${aiConfig.modelName}` : 'Configure in AI Settings'}
-                                        </p>
+                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>AI screening</div>
+                                        <p style={{ marginTop: '0.35rem' }}>Set up the company screening provider.</p>
+                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('ai-config')}>Configure screening</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     ) : (
-                        /* Standard Recruiter Dashboard */
                         <div>
-                            <div className="card" style={{ background: 'linear-gradient(135deg, var(--success-light) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--border-color)' }}>
-                                <div className="card-body" style={{ padding: '2.5rem 2rem' }}>
-                                    <h1 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>Welcome back, {user?.fullName}!</h1>
-                                    <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: '640px' }}>Manage postings, track application status cycles, and review candidate portfolios seamlessly.</p>
+                            <div className="page-heading">
+                                <div>
+                                    <h1>Recruiter dashboard</h1>
+                                    <p>Job postings and scheduled interviews.</p>
                                 </div>
+                                <button className="btn btn-primary" onClick={() => setActiveTab('jobs')}>Manage jobs</button>
                             </div>
 
                             {/* Job Stats Cards */}
@@ -671,40 +661,29 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 </div>
                             </div>
 
-                            <div className="dashboard-grid dashboard-grid-2-1" style={{ marginTop: '1.5rem' }}>
+                            <div className="dashboard-grid dashboard-grid-2-1">
                                 <div className="card">
                                     <div className="card-header">
-                                        <h3 className="card-title">Applicant Activity Summary</h3>
+                                        <h3 className="card-title">Next interviews</h3>
                                     </div>
                                     <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                                            Open a job posting to review its applicants, update their status, or schedule an interview. Browse the candidate directory to view registered profiles.
-                                        </p>
-                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                            <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('jobs')}>Manage Applications</button>
-                                            <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('candidates')}>Browse Candidates</button>
-                                            <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('interviews')}>View Interviews</button>
-                                        </div>
+                                        {loadingInterviews ? <p role="status">Loading interviews…</p> : interviewsError ? <p role="alert">{interviewsError}</p> : interviews.filter(item => item.status === 'SCHEDULED').length ? interviews.filter(item => item.status === 'SCHEDULED').slice(0, 3).map(item => (
+                                            <div className="dashboard-list-row" key={item.id}>
+                                                <div><strong>{item.candidateFullName || item.jobTitle}</strong><span>{item.jobTitle} · {new Date(item.scheduledDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+                                            </div>
+                                        )) : <p>No scheduled interviews.</p>}
+                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('interviews')}>View interviews</button>
                                     </div>
                                 </div>
 
                                 <div className="card">
                                     <div className="card-header">
-                                        <h3 className="card-title">Workspace Details</h3>
+                                        <h3 className="card-title">Recruitment work</h3>
                                     </div>
                                     <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.9rem' }}>
-                                        <div>
-                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Account Operator</span>
-                                            <strong style={{ color: 'var(--text-primary)', display: 'block', marginTop: '0.15rem' }}>{user?.fullName}</strong>
-                                        </div>
-                                        <div>
-                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Company Identifier</span>
-                                            <strong style={{ color: 'var(--text-primary)', display: 'block', marginTop: '0.15rem' }}>{user?.email}</strong>
-                                        </div>
-                                        <div>
-                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem', display: 'block' }}>Account Role</span>
-                                            <span className="badge">{roleTitle}</span>
-                                        </div>
+                                        <p>Review applicants from a job posting, update application status, and schedule interviews.</p>
+                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('jobs')}>Review job applicants</button>
+                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('candidates')}>Open candidate directory</button>
                                     </div>
                                 </div>
                             </div>

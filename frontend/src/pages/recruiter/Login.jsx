@@ -93,7 +93,7 @@ const Login = () => {
                         </div>
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
                             <span style={{ color: 'var(--success-color)', fontSize: '1.1rem', fontWeight: 'bold' }}>✓</span>
-                            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Manage candidate application pipelines seamlessly.</p>
+                            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Manage jobs and review applicants.</p>
                         </div>
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
                             <span style={{ color: 'var(--success-color)', fontSize: '1.1rem', fontWeight: 'bold' }}>✓</span>

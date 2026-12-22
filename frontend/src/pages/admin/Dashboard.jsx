@@ -1,10 +1,12 @@
 import React, { useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 
 const Dashboard = ({ section = 'dashboard' }) => {
     const { user, checkUsername } = useContext(AuthContext);
+    const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
     const notifyDashboard = (text, type = 'error') => setDashboardNotice({ text, type });
@@ -61,7 +63,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
     };
 
     useEffect(() => {
-        if (activeTab === 'users') {
+        if (activeTab === 'users' || activeTab === 'dashboard') {
             fetchUsers();
         }
     }, [activeTab, page, pageSize, roleFilter]);
@@ -208,28 +210,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'roles', 
-            label: 'Roles', 
-            path: '/admin/roles',
-            icon: (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-            )
-        },
-        { 
-            id: 'settings', 
-            label: 'System Settings', 
-            path: '/admin/settings',
-            icon: (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-            )
-        }
     ];
 
     return (
@@ -237,7 +217,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
             activeTab={activeTab}
             navigationItems={navigationItems}
             roleTitle="Super Administrator"
-            roleColor="var(--danger-color)"
         >
             {dashboardNotice && (
                 <div className={`alert ${dashboardNotice.type === 'success' ? 'alert-success' : 'alert-danger'}`} role={dashboardNotice.type === 'success' ? 'status' : 'alert'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
@@ -246,63 +225,36 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </div>
             )}
             {activeTab === 'dashboard' && (
-                <div>
-                    <div className="card" style={{ background: 'linear-gradient(135deg, var(--danger-light) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--border-color)' }}>
-                        <div className="card-body" style={{ padding: '2.5rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                                <h1 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>Welcome, {user?.fullName}</h1>
-                                <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: '640px' }}>Super Admin Control Panel: Provision Company Admins, inspect scalable user directories, and manage access.</p>
-                            </div>
-                            <button
-                                className="btn btn-primary"
-                                onClick={() => setShowCreateModal(true)}
-                                style={{ fontWeight: 700, padding: '0.75rem 1.25rem' }}
-                            >
-                                + Create Company Admin
-                            </button>
+                <section className="page-section">
+                    <div className="page-heading">
+                        <div>
+                            <h1>Platform administration</h1>
+                            <p>Manage accounts and company administrators.</p>
+                        </div>
+                        <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
+                            Create company admin
+                        </button>
+                    </div>
+                    <div className="admin-overview">
+                        <div className="overview-stat">
+                            <span>Accounts in directory</span>
+                            <strong>{usersError ? 'Unavailable' : usersData.totalElements || 0}</strong>
+                        </div>
+                        <div className="overview-copy">
+                            <h2>Account management</h2>
+                            <p>Review access, search by role, or update an account’s status in the user directory.</p>
+                            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/admin/users')}>Open user directory</button>
                         </div>
                     </div>
-
-                    <div className="dashboard-grid dashboard-grid-2-1" style={{ marginTop: '1.5rem' }}>
-                        <div className="card">
-                            <div className="card-header">
-                                <h3 className="card-title">System Infrastructure Status</h3>
-                            </div>
-                            <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.9rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Server Engine Status</span>
-                                    <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>Online</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Database Engine</span>
-                                    <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>MySQL (Connected)</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Scalable User Query Mode</span>
-                                    <span className="badge badge-info" style={{ fontSize: '0.75rem' }}>Paginated JPA Queries</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="card">
-                            <div className="card-header">
-                                <h3 className="card-title">Role Privileges Summary</h3>
-                            </div>
-                            <div className="card-body" style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-                                <p><strong>Super Admin:</strong> Creates Company Admins & manages global user directory with scalable pagination.</p>
-                                <p style={{ marginTop: '0.5rem' }}><strong>Company Admin:</strong> Provisions recruiters for their company & manages internal recruiters.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                </section>
             )}
 
             {activeTab === 'users' && (
                 <div className="card">
                     <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                            <h3 className="card-title">Scalable User Directory</h3>
-                            <p className="card-subtitle">Server-side paginated list of all system users ({usersData.totalElements || 0} total)</p>
+                            <h3 className="card-title">User directory</h3>
+                            <p className="card-subtitle">{usersData.totalElements || 0} accounts</p>
                         </div>
                         <button
                             className="btn btn-primary"
@@ -447,184 +399,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 </div>
                             </div>
                         )}
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'roles' && (
-                <div className="card">
-                    <div className="card-header">
-                        <h3 className="card-title">ATS System Access Control Matrix</h3>
-                        <p className="card-subtitle">Granular role permissions and security scope boundaries across the platform</p>
-                    </div>
-                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                        <div style={{ overflowX: 'auto' }}>
-                            <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                                <thead>
-                                    <tr style={{ borderBottom: '2px solid var(--border-color)', textAlign: 'left' }}>
-                                        <th style={{ padding: '0.75rem 1rem' }}>Capability Scope</th>
-                                        <th style={{ padding: '0.75rem 1rem' }}>Super Admin</th>
-                                        <th style={{ padding: '0.75rem 1rem' }}>Company Admin</th>
-                                        <th style={{ padding: '0.75rem 1rem' }}>Recruiter</th>
-                                        <th style={{ padding: '0.75rem 1rem' }}>Candidate</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Create Company Admins</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Allowed</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                    </tr>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Create Company Recruiters</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Allowed</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Allowed (Own Co.)</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                    </tr>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Scalable Paginated User Management</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Global Directory</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Company Scope</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                    </tr>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Configure AI Screening Models</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Full Control</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Enterprise Scope</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                    </tr>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Manage Job Postings</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Global Oversight</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Company Jobs</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Assigned Jobs</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                    </tr>
-                                    <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                                        <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>Submit Job Applications</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)' }}>Denied</td>
-                                        <td style={{ padding: '0.85rem 1rem', color: 'var(--success-color)', fontWeight: 600 }}>Allowed</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'settings' && (
-                <div className="card">
-                    <div className="card-header">
-                        <h3 className="card-title">System Governance & Control Center</h3>
-                        <p className="card-subtitle">Global security policies, authentication rules, email gateways, and infrastructure parameters</p>
-                    </div>
-                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                        {/* Governance Category 1: Security & Auth */}
-                        <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1.5rem', backgroundColor: 'var(--bg-secondary)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <h4 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                                    Authentication & Password Security Governance
-                                </h4>
-                                <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>Enforced</span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', fontSize: '0.85rem' }}>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Min Password Length:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>8 Characters</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Required Complexity:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>1 Uppercase, 1 Number, 1 Special Char</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>First-Time Password Reset:</span>
-                                    <strong style={{ display: 'block', color: 'var(--success-color)', marginTop: '0.2rem' }}>Mandatory On 1st Login</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Session Authentication:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>Stateless JWT (24h Expiry)</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Governance Category 2: Email & Gateway */}
-                        <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1.5rem', backgroundColor: 'var(--bg-secondary)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <h4 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                                    System Mail & SMTP Notification Gateway
-                                </h4>
-                                <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>SMTP Ready</span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', fontSize: '0.85rem' }}>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>SMTP Mail Host:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>smtp.gmail.com:587</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Sender Address:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>noreply@ats-system.com</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Automated Password Reset Emails:</span>
-                                    <strong style={{ display: 'block', color: 'var(--success-color)', marginTop: '0.2rem' }}>Enabled</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Governance Category 3: Resume Storage & Files */}
-                        <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1.5rem', backgroundColor: 'var(--bg-secondary)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <h4 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                                    Candidate Resume Storage & File Policy
-                                </h4>
-                                <span className="badge badge-info" style={{ fontSize: '0.75rem' }}>Local Storage</span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', fontSize: '0.85rem' }}>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Max Resume Upload Limit:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>10 MB per File</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Allowed Extensions:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>.PDF, .DOCX, .DOC, .TXT</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Parsing & Text Extraction:</span>
-                                    <strong style={{ display: 'block', color: 'var(--success-color)', marginTop: '0.2rem' }}>Apache Tika Engine Active</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Governance Category 4: AI & Database Infrastructure */}
-                        <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1.5rem', backgroundColor: 'var(--bg-secondary)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <h4 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                                    AI Multi-Provider & Scalable Database Infrastructure
-                                </h4>
-                                <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>Multi-LLM Active</span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', fontSize: '0.85rem' }}>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Supported AI Providers:</span>
-                                    <strong style={{ display: 'block', color: 'var(--primary-color)', marginTop: '0.2rem' }}>OpenAI, Groq, Claude, Gemini, DeepSeek</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Scalable Query Pagination:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>JPA Pageable (Max 100 records/page)</strong>
-                                </div>
-                                <div>
-                                    <span style={{ color: 'var(--text-secondary)' }}>Database Engine:</span>
-                                    <strong style={{ display: 'block', color: 'var(--text-primary)', marginTop: '0.2rem' }}>MySQL (Indexed Filters)</strong>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             )}

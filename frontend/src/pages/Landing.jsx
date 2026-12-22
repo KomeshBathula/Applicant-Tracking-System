@@ -35,14 +35,11 @@ const Landing = () => {
             {/* Content Area */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '3rem 2rem' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem', maxWidth: '640px' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 1rem', borderRadius: '9999px', backgroundColor: 'var(--primary-light)', color: 'var(--primary-color)', fontSize: '0.75rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--border-color)' }}>
-                        <span>Recruitment Portal</span>
-                    </div>
-                    <h1 style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--text-primary)', lineHeight: 1.25, letterSpacing: '-0.03em' }}>
-                        The Modern Hiring Infrastructure
+                    <h1 style={{ fontSize: '2rem', fontWeight: '700', color: 'var(--text-primary)', lineHeight: 1.25 }}>
+                        Applicant tracking system
                     </h1>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', marginTop: '1rem', lineHeight: '1.6' }}>
-                        Streamline your recruitment processes, manage candidate profiles, and track jobs dynamically in one unified interface.
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.75rem', lineHeight: '1.6' }}>
+                        Sign in to manage applications or find open roles.
                     </p>
                 </div>
 
@@ -58,10 +55,10 @@ const Landing = () => {
                             </div>
                             <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.75rem' }}>Candidate Portal</h2>
                             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: '1.6', marginBottom: '2rem', flex: 1 }}>
-                                Find open opportunities, submit detailed job applications, upload your resume, and monitor recruitment status in real time.
+                                Find jobs, apply, and track your applications.
                             </p>
                             <Link to="/candidate/login" className="btn btn-primary btn-block">
-                                Join as Candidate
+                                Candidate sign in
                             </Link>
                         </div>
                     </div>
@@ -77,10 +74,10 @@ const Landing = () => {
                             </div>
                             <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.75rem' }}>Recruiter Portal</h2>
                             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: '1.6', marginBottom: '2rem', flex: 1 }}>
-                                Create and publish job openings, review candidate resumes, manage applications in the hiring pipeline, and track operations.
+                                Manage job postings and review applicants.
                             </p>
                             <Link to="/recruiter/login" className="btn btn-secondary btn-block">
-                                Enter Recruiter Dashboard
+                                Recruiter sign in
                             </Link>
                         </div>
                     </div>

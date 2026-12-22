@@ -63,7 +63,7 @@ const getNotificationIcon = (type) => {
     }
 };
 
-const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor }) => {
+const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const { user, logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const [collapsed, setCollapsed] = useState(false);
@@ -167,7 +167,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor 
             <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
                 <div className="sidebar-header">
                     <div className="sidebar-brand">
-                        <div className="sidebar-brand-icon">▲</div>
+                        <div className="sidebar-brand-icon" aria-hidden="true">A</div>
                         {!collapsed && <span>ATS Portal</span>}
                     </div>
                     <button 
@@ -194,7 +194,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor 
                             key={item.id}
                             to={item.path}
                             className={`sidebar-item ${activeTab === item.id ? 'active' : ''}`}
-                            title={collapsed ? item.label : ""}
+                            title={item.label}
                         >
                             <span className="sidebar-item-icon">{item.icon}</span>
                             {!collapsed && <span>{item.label}</span>}
@@ -205,7 +205,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor 
                         className="sidebar-item"
                         onClick={logout}
                         style={{ marginTop: 'auto', color: 'var(--danger-color)' }}
-                        title={collapsed ? "Sign Out" : ""}
+                        title="Sign Out"
                     >
                         <span className="sidebar-item-icon">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -275,17 +275,14 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor 
                                     <div className="notification-list">
                                         {loadingNotifications ? (
                                             <div className="notification-empty">
-                                                <span className="notification-empty-icon">⏳</span>
                                                 <span>Loading notifications...</span>
                                             </div>
                                         ) : notificationsError ? (
                                             <div className="notification-empty">
-                                                <span className="notification-empty-icon">⚠️</span>
                                                 <span>Failed to load notifications.</span>
                                             </div>
                                         ) : notifications.length === 0 ? (
                                             <div className="notification-empty">
-                                                <span className="notification-empty-icon">🔔</span>
                                                 <span>You're all caught up!</span>
                                             </div>
                                         ) : (
@@ -311,13 +308,6 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle, roleColor 
                             )}
                         </div>
 
-                        <span className="badge" style={{ 
-                            backgroundColor: roleColor?.startsWith('var(') ? roleColor.replace('color)', 'light)') : (roleColor ? roleColor + '1a' : undefined), 
-                            color: roleColor, 
-                            border: roleColor ? `1px solid color-mix(in srgb, ${roleColor} 20%, transparent)` : undefined 
-                        }}>
-                            {roleTitle}
-                        </span>
                     </div>
                 </header>
 
