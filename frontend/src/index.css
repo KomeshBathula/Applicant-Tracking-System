@@ -1397,6 +1397,45 @@ h3 { font-size: 1.05rem; }
   margin-top: 1.25rem;
 }
 
+.confirmation-dialog {
+  width: min(100%, 420px);
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+}
+
+.confirmation-dialog-body {
+  padding: 1.25rem 1.35rem;
+}
+
+.confirmation-dialog-body h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+}
+
+.confirmation-dialog-body p {
+  font-size: 0.9rem;
+}
+
+.confirmation-dialog-body p strong {
+  color: var(--text-primary);
+}
+
+.confirmation-dialog-body .alert {
+  margin-top: 1rem;
+}
+
+.confirmation-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.85rem 1.35rem;
+  border-top: 1px solid var(--border-color);
+}
+
 .notification-badge {
   animation: none;
 }

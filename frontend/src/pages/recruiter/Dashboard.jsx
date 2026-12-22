@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
@@ -54,6 +54,10 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
+    const [jobToDelete, setJobToDelete] = useState(null);
+    const [deletingJob, setDeletingJob] = useState(false);
+    const [deleteJobError, setDeleteJobError] = useState('');
+    const deleteLockRef = useRef(false);
 
     // Candidates state
     const [candidates, setCandidates] = useState([]);
@@ -418,19 +422,42 @@ const Dashboard = ({ section = 'dashboard' }) => {
     };
 
     const handleDelete = async (jobId) => {
-        if (window.confirm('Are you sure you want to delete this job posting? This action cannot be undone.')) {
-            try {
-                const res = await api.delete(`/jobs/${jobId}`);
-                if (res.data && res.data.success) {
-                    notifyDashboard('Job posting deleted successfully!', 'success');
-                    fetchJobs(searchFilters, currentPage);
-                    fetchStats();
-                }
-            } catch (err) {
-                notifyDashboard(err.response?.data?.message || 'Failed to delete job posting');
+        const job = jobs.find((item) => item.id === jobId);
+        setDeleteJobError('');
+        setJobToDelete(job || { id: jobId, title: 'this job posting' });
+    };
+
+    const confirmDeleteJob = async () => {
+        if (!jobToDelete || deleteLockRef.current) return;
+        deleteLockRef.current = true;
+        setDeletingJob(true);
+        setDeleteJobError('');
+        try {
+            const res = await api.delete(`/jobs/${jobToDelete.id}`);
+            if (res.data?.success) {
+                notifyDashboard('Job posting deleted successfully!', 'success');
+                setJobToDelete(null);
+                fetchJobs(searchFilters, currentPage);
+                fetchStats();
+            } else {
+                setDeleteJobError(res.data?.message || 'Failed to delete job posting. Please try again.');
             }
+        } catch (err) {
+            setDeleteJobError(err.response?.data?.message || 'Failed to delete job posting. Please try again.');
+        } finally {
+            deleteLockRef.current = false;
+            setDeletingJob(false);
         }
     };
+
+    useEffect(() => {
+        if (!jobToDelete) return undefined;
+        const handleDialogKeyDown = (event) => {
+            if (event.key === 'Escape' && !deleteLockRef.current) setJobToDelete(null);
+        };
+        document.addEventListener('keydown', handleDialogKeyDown);
+        return () => document.removeEventListener('keydown', handleDialogKeyDown);
+    }, [jobToDelete]);
 
     const startEdit = (job) => {
         setEditingJob(job);
@@ -1293,6 +1320,51 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             </form>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {jobToDelete && (
+                <div
+                    className="modal-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !deletingJob) setJobToDelete(null);
+                    }}
+                >
+                    <section
+                        className="confirmation-dialog"
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-job-title"
+                        aria-describedby="delete-job-description"
+                    >
+                        <div className="confirmation-dialog-body">
+                            <h2 id="delete-job-title">Delete job posting?</h2>
+                            <p id="delete-job-description">
+                                Delete <strong>{jobToDelete.title}</strong>? This action cannot be undone.
+                            </p>
+                            {deleteJobError && <div className="alert alert-danger" role="alert">{deleteJobError}</div>}
+                        </div>
+                        <div className="confirmation-dialog-actions">
+                            <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setJobToDelete(null)}
+                                disabled={deletingJob}
+                                autoFocus
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={confirmDeleteJob}
+                                disabled={deletingJob}
+                                aria-busy={deletingJob}
+                            >
+                                {deletingJob ? 'Deleting…' : 'Delete job'}
+                            </button>
+                        </div>
+                    </section>
                 </div>
             )}
 
