@@ -50,48 +50,55 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
             </div>
             
             <div className="card-body">
-                {error && <div className="alert alert-danger">⚠ {error}</div>}
+                {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
                 <form onSubmit={handleSubmit}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                        <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                            <label className="form-label form-label-required">Job Title</label>
+                    <div className="job-form-grid">
+                        <div className="form-group job-form-wide">
+                            <label className="form-label form-label-required" htmlFor="job-title">Job Title</label>
                             <input 
                                 type="text" 
                                 className="form-control" 
                                 placeholder="e.g. Senior Staff Frontend Engineer" 
                                 value={title} 
+                                id="job-title"
+                                required
                                 onChange={(e) => setTitle(e.target.value)} 
                             />
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Company Name</label>
+                            <label className="form-label form-label-required" htmlFor="job-company">Company Name</label>
                             <input 
                                 type="text" 
                                 className="form-control" 
                                 placeholder="e.g. Tata Consultancy Services" 
                                 value={company} 
+                                id="job-company"
+                                required
                                 onChange={(e) => setCompany(e.target.value)} 
                             />
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Location</label>
+                            <label className="form-label form-label-required" htmlFor="job-location">Location</label>
                             <input 
                                 type="text" 
                                 className="form-control" 
                                 placeholder="e.g. Bengaluru, Karnataka (Hybrid)" 
                                 value={location} 
+                                id="job-location"
+                                required
                                 onChange={(e) => setLocation(e.target.value)} 
                             />
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Employment Type</label>
+                            <label className="form-label form-label-required" htmlFor="job-employment-type">Employment Type</label>
                             <select 
                                 className="form-control" 
                                 value={employmentType} 
+                                id="job-employment-type"
                                 onChange={(e) => setEmploymentType(e.target.value)}
                             >
                                 <option value="Full-time">Full-time</option>
@@ -102,32 +109,37 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Experience Required</label>
+                            <label className="form-label form-label-required" htmlFor="job-experience">Experience Required</label>
                             <input 
                                 type="text" 
                                 className="form-control" 
                                 placeholder="e.g. 5+ years" 
                                 value={experienceRequired} 
+                                id="job-experience"
+                                required
                                 onChange={(e) => setExperienceRequired(e.target.value)} 
                             />
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Salary Range</label>
+                            <label className="form-label form-label-required" htmlFor="job-salary">Salary Range</label>
                             <input 
                                 type="text" 
                                 className="form-control" 
                                 placeholder="e.g. ₹12 LPA - ₹18 LPA" 
                                 value={salaryRange} 
+                                id="job-salary"
+                                required
                                 onChange={(e) => setSalaryRange(e.target.value)} 
                             />
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label form-label-required">Job Status</label>
+                            <label className="form-label form-label-required" htmlFor="job-status">Job Status</label>
                             <select 
                                 className="form-control" 
                                 value={status} 
+                                id="job-status"
                                 onChange={(e) => setStatus(e.target.value)}
                             >
                                 <option value="OPEN">Open</option>
@@ -135,20 +147,22 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
                             </select>
                         </div>
 
-                        <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                            <label className="form-label form-label-required">Job Description</label>
+                        <div className="form-group job-form-wide">
+                            <label className="form-label form-label-required" htmlFor="job-description">Job Description</label>
                             <textarea 
                                 className="form-control" 
                                 rows="8" 
                                 placeholder="Explain the role, requirements, benefits, and expectations..." 
                                 value={description} 
+                                id="job-description"
+                                required
                                 onChange={(e) => setDescription(e.target.value)} 
                                 style={{ resize: 'vertical' }}
                             />
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+                    <div className="form-actions">
                         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancel</button>
                         <button type="submit" className="btn btn-primary btn-sm">Save Job Posting</button>
                     </div>

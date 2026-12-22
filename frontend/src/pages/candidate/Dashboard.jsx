@@ -8,7 +8,7 @@ import JobList from '../../components/JobList';
 import Pagination from '../../components/Pagination';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, setUser, logout } = useContext(AuthContext);
+    const { user, setUser } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const setActiveTab = (tab) => navigate(`/candidate/${tab}`);
@@ -273,6 +273,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
         document.title = "Candidate Dashboard - ATS";
         fetchRecentlyPosted();
         fetchJobs({}, 0);
+        fetchMyApplications(0, '', 'ALL');
         loadAppliedIds();
         fetchInterviews();
     }, []);
@@ -452,7 +453,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
             activeTab={activeTab}
             navigationItems={navigationItems}
             roleTitle="Candidate"
-            roleColor="var(--primary-color)"
         >
             {/* Global Alert Notification Banner */}
             {alertText && (
@@ -479,15 +479,43 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
             {activeTab === 'dashboard' && (
                 <div>
-                    <div className="card" style={{ background: 'linear-gradient(135deg, var(--primary-light) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--border-color)' }}>
-                        <div className="card-body" style={{ padding: '2.5rem 2rem' }}>
-                            <h1 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>Welcome back, {user?.fullName}!</h1>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: '640px' }}>Track your active applications, search fresh job postings, and adjust your professional profile credentials instantly.</p>
+                    <div className="page-heading">
+                        <div>
+                            <h1>Candidate dashboard</h1>
+                            <p>Jobs, applications, and interviews.</p>
                         </div>
+                        <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('profile')}>Manage profile</button>
                     </div>
 
-                    <div className="dashboard-grid dashboard-grid-2-1" style={{ marginTop: '1.5rem' }}>
+                    <div className="dashboard-grid dashboard-grid-2-1">
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                            <section className="card">
+                                <div className="card-header">
+                                    <h3 className="card-title">My applications</h3>
+                                    <button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('applications')}>View all</button>
+                                </div>
+                                <div className="card-body">
+                                    {loadingApps ? <p role="status">Loading applications…</p> : applications.length === 0 ? (
+                                        <div className="empty-state compact">
+                                            <p>You haven’t applied to any jobs yet.</p>
+                                            <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('jobs')}>Browse jobs</button>
+                                        </div>
+                                    ) : (
+                                        <div className="dashboard-list">
+                                            {applications.slice(0, 3).map((application) => (
+                                                <div className="dashboard-list-row" key={application.id}>
+                                                    <div>
+                                                        <strong>{application.jobTitle}</strong>
+                                                        <span>{application.company}</span>
+                                                    </div>
+                                                    <span className="badge" style={getStatusBadge(application.status)}>{application.status.replaceAll('_', ' ')}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+
                             <div className="card">
                                 <div className="card-header">
                                     <h3 className="card-title">Recently Posted Jobs</h3>
@@ -497,7 +525,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>No recently posted jobs.</p>
                                     ) : (
                                         recentlyPostedJobs.map(job => (
-                                            <div key={job.id} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)', transition: 'border-color var(--transition-fast)' }}>
+                                                <div key={job.id} className="dashboard-list-row">
                                                 <div>
                                                     <h4 style={{ color: 'var(--text-primary)', fontSize: '0.975rem', fontWeight: '600' }}>{job.title}</h4>
                                                     <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{job.company} — {job.location}</p>
@@ -521,7 +549,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             .filter(i => i.status === 'SCHEDULED')
                                             .slice(0, 3)
                                             .map(item => (
-                                                <div key={item.id} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)' }}>
+                                                <div key={item.id} className="dashboard-list-row">
                                                     <div>
                                                         <span className="badge badge-warning" style={{ fontSize: '0.65rem', marginBottom: '0.25rem' }}>
                                                             {item.interviewRound.replace('_', ' ')}
@@ -529,7 +557,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                         <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: '600' }}>{item.jobTitle}</h4>
                                                         <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{item.company}</p>
                                                         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                                                            📅 {new Date(item.scheduledDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ({item.duration} mins)
+                                                            {new Date(item.scheduledDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ({item.duration} mins)
                                                         </p>
                                                     </div>
                                                     <div>

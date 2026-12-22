@@ -1,13 +1,11 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import ThemeToggle from '../components/ThemeToggle';
 
 const Home = () => {
     const { login, user } = useContext(AuthContext);
     const navigate = useNavigate();
-    const location = useLocation();
-
     // Login Form State
     const [loginIdentifier, setLoginIdentifier] = useState(''); // email or username
     const [loginPassword, setLoginPassword] = useState('');
@@ -65,29 +63,14 @@ const Home = () => {
                 {/* Left Panel: Application Overview & Branding */}
                 <div className="auth-split-sidebar">
                     <div style={{ maxWidth: '420px' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 1rem', borderRadius: '9999px', backgroundColor: 'var(--primary-light)', color: 'var(--primary-color)', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--border-color)' }}>
-                            <span>Next-Gen Talent Acquisition</span>
-                        </div>
-
-                        <h1 style={{ fontSize: '2.25rem', fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', color: 'var(--text-primary)', marginBottom: '1.25rem' }}>
-                            Discover Your Next Career Breakthrough.
+                        <h1 style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-primary)', marginBottom: '1rem' }}>
+                            Applicant tracking system
                         </h1>
 
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '2rem' }}>
-                            Our intelligent Applicant Tracking System connects top candidates with world-class opportunities. Manage applications, track interviews, and upload resumes seamlessly.
+                            Find open roles, manage applications, and track interviews.
                         </p>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                            <div>
-                                <h4 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>Direct Application Tracking</h4>
-                                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Monitor real-time updates on your job applications and interview schedules.</p>
-                            </div>
-
-                            <div>
-                                <h4 style={{ fontSize: '0.95rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>AI-Powered Screening</h4>
-                                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Experience fast resume evaluations and automated match scoring.</p>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -96,7 +79,7 @@ const Home = () => {
                     <div style={{ width: '100%', maxWidth: '380px', margin: '0 auto' }}>
                         <div style={{ marginBottom: '2rem' }}>
                             <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Sign In</h2>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Welcome back! Enter your credentials to access your account</p>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Enter your credentials to sign in.</p>
                         </div>
 
                         {loginError && (
