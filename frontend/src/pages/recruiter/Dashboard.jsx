@@ -668,15 +668,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         <h3 className="card-title">Applicant Activity Summary</h3>
                                     </div>
                                     <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                        <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)' }}>
-                                            <div>
-                                                <h4 style={{ color: 'var(--text-primary)', fontWeight: '600' }}>Alice Smith</h4>
-                                                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Applied for Senior Java Engineer</p>
-                                            </div>
-                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                                <button className="btn btn-secondary btn-sm" onClick={() => alert('Phase 3 workflow engine integration')}>Schedule Interview</button>
-                                                <button className="btn btn-outline btn-sm" onClick={() => alert('Phase 3 profile viewer integration')}>Review Profile</button>
-                                            </div>
+                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                                            Open a job posting to review its applicants, update their status, or schedule an interview. Browse the candidate directory to view registered profiles.
+                                        </p>
+                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                            <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('jobs')}>Manage Applications</button>
+                                            <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('candidates')}>Browse Candidates</button>
+                                            <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('interviews')}>View Interviews</button>
                                         </div>
                                     </div>
                                 </div>
