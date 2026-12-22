@@ -46,54 +46,27 @@ public class DatabaseInitializer implements CommandLineRunner {
                         .hiringPreferences("Prefers candidates with strong hands-on coding and systems knowledge.")
                         .build()));
 
-        if (userRepository.findByEmailOrUsername("admin@ats.com", "admin").isEmpty()) {
-            userRepository.save(User.builder()
-                    .fullName("System Admin")
-                    .username("admin")
-                    .email("admin@ats.com")
-                    .password(passwordEncoder.encode("admin123"))
-                    .role(adminRole)
-                    .enabled(true)
-                    .build());
-            System.out.println("Seeded Super Admin: admin@ats.com / admin123");
+        seedUserIfMissing("admin@ats.com", "admin", "System Admin", "admin123", adminRole, null);
+        seedUserIfMissing("companyadmin@ats.com", "companyadmin", "Alice Admin", "companyadmin123", companyAdminRole, defaultCompany);
+        seedUserIfMissing("recruiter@ats.com", "recruiter", "John Recruiter", "recruiter123", recruiterRole, defaultCompany);
+        seedUserIfMissing("candidate@ats.com", "candidate", "Jane Candidate", "candidate123", candidateRole, null);
+    }
+
+    private void seedUserIfMissing(String email, String username, String fullName, String rawPassword, Role role, com.ats.backend.entity.Company company) {
+        if (userRepository.existsByEmail(email) || userRepository.existsByUsername(username)) {
+            return;
         }
 
-        if (userRepository.findByEmailOrUsername("companyadmin@ats.com", "companyadmin").isEmpty()) {
-            userRepository.save(User.builder()
-                    .fullName("Alice Admin")
-                    .username("companyadmin")
-                    .email("companyadmin@ats.com")
-                    .password(passwordEncoder.encode("companyadmin123"))
-                    .role(companyAdminRole)
-                    .company(defaultCompany)
-                    .enabled(true)
-                    .build());
-            System.out.println("Seeded Company Admin: companyadmin@ats.com / companyadmin123");
-        }
-
-        if (userRepository.findByEmailOrUsername("recruiter@ats.com", "recruiter").isEmpty()) {
-            userRepository.save(User.builder()
-                    .fullName("John Recruiter")
-                    .username("recruiter")
-                    .email("recruiter@ats.com")
-                    .password(passwordEncoder.encode("recruiter123"))
-                    .role(recruiterRole)
-                    .company(defaultCompany)
-                    .enabled(true)
-                    .build());
-            System.out.println("Seeded Recruiter: recruiter@ats.com / recruiter123");
-        }
-
-        if (userRepository.findByEmailOrUsername("candidate@ats.com", "candidate").isEmpty()) {
-            userRepository.save(User.builder()
-                    .fullName("Jane Candidate")
-                    .username("candidate")
-                    .email("candidate@ats.com")
-                    .password(passwordEncoder.encode("candidate123"))
-                    .role(candidateRole)
-                    .enabled(true)
-                    .build());
-            System.out.println("Seeded Candidate: candidate@ats.com / candidate123");
-        }
+        User user = User.builder()
+                .fullName(fullName)
+                .username(username)
+                .email(email)
+                .password(passwordEncoder.encode(rawPassword))
+                .role(role)
+                .company(company)
+                .enabled(true)
+                .build();
+        userRepository.save(user);
+        System.out.println("Seeded " + role.getRoleName() + ": " + email + " (@" + username + ") / " + rawPassword);
     }
 }
