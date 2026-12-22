@@ -9,7 +9,7 @@ import Pagination from '../../components/Pagination';
 import JobForm from '../../components/JobForm';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, checkUsername } = useContext(AuthContext);
+    const { user, checkUsername, logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
@@ -807,7 +807,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header">
                         <h3 className="card-title">Candidate Directory</h3>
-                        <p className="card-subtitle">Global database of all registered system profiles</p>
                     </div>
                     
                     {loadingCandidates ? (
@@ -892,7 +891,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header">
                         <h3 className="card-title">Scheduled Interviews</h3>
-                        <p className="card-subtitle">Review the interviews scheduled for your job postings.</p>
                     </div>
                     <div className="card-body" style={{ padding: 0 }}>
                         {loadingInterviews ? (
@@ -947,30 +945,61 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'profile' && (
-                <div className="card" style={{ maxWidth: '600px' }}>
-                    <div className="card-header">
-                        <h3 className="card-title">Recruiter Workspace Profile</h3>
-                        <p className="card-subtitle">Workspace credentials and moderator settings.</p>
-                    </div>
-                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontSize: '0.95rem' }}>
+                <section className="profile-page">
+                    <div className="page-heading">
                         <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Full Name</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user?.fullName}</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Email Address</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user?.email}</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Account Authorization</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>Recruiter Workspace Moderator</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Created Date</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user ? new Date(user.createdAt).toLocaleDateString() : ''}</strong>
+                            <h1>Profile</h1>
+                            <p>Account details and actions.</p>
                         </div>
                     </div>
-                </div>
+                    <div className="profile-grid">
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account details</h2>
+                            </div>
+                            <div className="card-body profile-details">
+                                <div className="profile-field">
+                                    <span>Full name</span>
+                                    <strong>{user?.fullName || '—'}</strong>
+                                </div>
+                                <div className="profile-field">
+                                    <span>Email address</span>
+                                    <strong>{user?.email || '—'}</strong>
+                                </div>
+                                {user?.username && (
+                                    <div className="profile-field">
+                                        <span>Username</span>
+                                        <strong>@{user.username}</strong>
+                                    </div>
+                                )}
+                                {user?.companyName && (
+                                    <div className="profile-field">
+                                        <span>Company</span>
+                                        <strong>{user.companyName}</strong>
+                                    </div>
+                                )}
+                                <div className="profile-field">
+                                    <span>Role</span>
+                                    <strong>{roleTitle}</strong>
+                                </div>
+                                {user?.createdAt && (
+                                    <div className="profile-field">
+                                        <span>Account created</span>
+                                        <strong>{new Date(user.createdAt).toLocaleDateString()}</strong>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account actions</h2>
+                            </div>
+                            <div className="card-body profile-actions">
+                                <button type="button" className="btn btn-danger" onClick={logout}>Sign out</button>
+                            </div>
+                        </section>
+                    </div>
+                </section>
             )}
 
             {activeTab === 'ai-config' && (
