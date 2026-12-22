@@ -230,3 +230,20 @@ npm install
 npm run dev
 ```
 The application will be accessible at `http://localhost:5173`.
+
+### 4. Default Seed Users
+
+On startup, `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) automatically creates or updates the following test accounts along with the default company (`Acme Corp`):
+
+| Role | Full Name | Email | Username | Password | Company | Login Route |
+|---|---|---|---|---|---|---|
+| `ROLE_ADMIN` | System Admin | `admin@ats.com` | `admin` | `admin123` | — | `/super-admin/login` |
+| `ROLE_COMPANY_ADMIN` | Alice Admin | `companyadmin@ats.com` | `companyadmin` | `companyadmin123` | Acme Corp | `/company-admin/login` |
+| `ROLE_RECRUITER` | John Recruiter | `recruiter@ats.com` | `recruiter` | `recruiter123` | Acme Corp | `/home` or `/company-admin/login` |
+| `ROLE_CANDIDATE` | Jane Candidate | `candidate@ats.com` | `candidate` | `candidate123` | — | `/home` |
+
+> [!NOTE]
+> You can sign in using **either** the email address or the username (without `@`). API documentation is available at `http://localhost:8080/swagger-ui.html`.
+
+> [!WARNING]
+> These default credentials are intended for local development and testing only. Because `DatabaseInitializer` resets these accounts on every startup, change or disable this initializer before deploying to production.
