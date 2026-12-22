@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useCallback, useContext, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
@@ -9,7 +9,7 @@ import Pagination from '../../components/Pagination';
 import JobForm from '../../components/JobForm';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, checkUsername } = useContext(AuthContext);
+    const { user, checkUsername, logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
@@ -54,6 +54,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
+    const [jobToDelete, setJobToDelete] = useState(null);
+    const [deletingJob, setDeletingJob] = useState(false);
+    const [deleteJobError, setDeleteJobError] = useState('');
+    const [closingDeleteDialog, setClosingDeleteDialog] = useState(false);
+    const deleteLockRef = useRef(false);
+    const deleteCloseTimerRef = useRef(null);
 
     // Candidates state
     const [candidates, setCandidates] = useState([]);
@@ -418,19 +424,59 @@ const Dashboard = ({ section = 'dashboard' }) => {
     };
 
     const handleDelete = async (jobId) => {
-        if (window.confirm('Are you sure you want to delete this job posting? This action cannot be undone.')) {
-            try {
-                const res = await api.delete(`/jobs/${jobId}`);
-                if (res.data && res.data.success) {
-                    notifyDashboard('Job posting deleted successfully!', 'success');
-                    fetchJobs(searchFilters, currentPage);
-                    fetchStats();
-                }
-            } catch (err) {
-                notifyDashboard(err.response?.data?.message || 'Failed to delete job posting');
+        const job = jobs.find((item) => item.id === jobId);
+        setDeleteJobError('');
+        setClosingDeleteDialog(false);
+        setJobToDelete(job || { id: jobId, title: 'this job posting' });
+    };
+
+    const closeDeleteDialog = useCallback((afterDelete = false) => {
+        if (deleteCloseTimerRef.current || (deleteLockRef.current && !afterDelete)) return;
+        setClosingDeleteDialog(true);
+        deleteCloseTimerRef.current = window.setTimeout(() => {
+            deleteCloseTimerRef.current = null;
+            setJobToDelete(null);
+            setClosingDeleteDialog(false);
+        }, 180);
+    }, []);
+
+    const confirmDeleteJob = async () => {
+        if (!jobToDelete || deleteLockRef.current) return;
+        deleteLockRef.current = true;
+        setDeletingJob(true);
+        setDeleteJobError('');
+        try {
+            const res = await api.delete(`/jobs/${jobToDelete.id}`);
+            if (res.data?.success) {
+                notifyDashboard('Job posting deleted successfully!', 'success');
+                closeDeleteDialog(true);
+                fetchJobs(searchFilters, currentPage);
+                fetchStats();
+            } else {
+                setDeleteJobError(res.data?.message || 'Failed to delete job posting. Please try again.');
             }
+        } catch (err) {
+            setDeleteJobError(err.response?.data?.message || 'Failed to delete job posting. Please try again.');
+        } finally {
+            deleteLockRef.current = false;
+            setDeletingJob(false);
         }
     };
+
+    useEffect(() => {
+        if (!jobToDelete) return undefined;
+        const handleDialogKeyDown = (event) => {
+            if (event.key === 'Escape') closeDeleteDialog();
+        };
+        document.addEventListener('keydown', handleDialogKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleDialogKeyDown);
+            if (deleteCloseTimerRef.current) {
+                window.clearTimeout(deleteCloseTimerRef.current);
+                deleteCloseTimerRef.current = null;
+            }
+        };
+    }, [jobToDelete, closeDeleteDialog]);
 
     const startEdit = (job) => {
         setEditingJob(job);
@@ -761,7 +807,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header">
                         <h3 className="card-title">Candidate Directory</h3>
-                        <p className="card-subtitle">Global database of all registered system profiles</p>
                     </div>
                     
                     {loadingCandidates ? (
@@ -846,7 +891,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header">
                         <h3 className="card-title">Scheduled Interviews</h3>
-                        <p className="card-subtitle">Review the interviews scheduled for your job postings.</p>
                     </div>
                     <div className="card-body" style={{ padding: 0 }}>
                         {loadingInterviews ? (
@@ -901,30 +945,61 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'profile' && (
-                <div className="card" style={{ maxWidth: '600px' }}>
-                    <div className="card-header">
-                        <h3 className="card-title">Recruiter Workspace Profile</h3>
-                        <p className="card-subtitle">Workspace credentials and moderator settings.</p>
-                    </div>
-                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', fontSize: '0.95rem' }}>
+                <section className="profile-page">
+                    <div className="page-heading">
                         <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Full Name</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user?.fullName}</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Email Address</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user?.email}</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Account Authorization</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>Recruiter Workspace Moderator</strong>
-                        </div>
-                        <div>
-                            <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Created Date</label>
-                            <strong style={{ color: 'var(--text-primary)', fontSize: '1.05rem', display: 'block', marginTop: '0.25rem' }}>{user ? new Date(user.createdAt).toLocaleDateString() : ''}</strong>
+                            <h1>Profile</h1>
+                            <p>Account details and actions.</p>
                         </div>
                     </div>
-                </div>
+                    <div className="profile-grid">
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account details</h2>
+                            </div>
+                            <div className="card-body profile-details">
+                                <div className="profile-field">
+                                    <span>Full name</span>
+                                    <strong>{user?.fullName || '—'}</strong>
+                                </div>
+                                <div className="profile-field">
+                                    <span>Email address</span>
+                                    <strong>{user?.email || '—'}</strong>
+                                </div>
+                                {user?.username && (
+                                    <div className="profile-field">
+                                        <span>Username</span>
+                                        <strong>@{user.username}</strong>
+                                    </div>
+                                )}
+                                {user?.companyName && (
+                                    <div className="profile-field">
+                                        <span>Company</span>
+                                        <strong>{user.companyName}</strong>
+                                    </div>
+                                )}
+                                <div className="profile-field">
+                                    <span>Role</span>
+                                    <strong>{roleTitle}</strong>
+                                </div>
+                                {user?.createdAt && (
+                                    <div className="profile-field">
+                                        <span>Account created</span>
+                                        <strong>{new Date(user.createdAt).toLocaleDateString()}</strong>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account actions</h2>
+                            </div>
+                            <div className="card-body profile-actions">
+                                <button type="button" className="btn btn-danger" onClick={logout}>Sign out</button>
+                            </div>
+                        </section>
+                    </div>
+                </section>
             )}
 
             {activeTab === 'ai-config' && (
@@ -1296,6 +1371,51 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </div>
             )}
 
+            {jobToDelete && (
+                <div
+                    className={`modal-backdrop ${closingDeleteDialog ? 'is-closing' : ''}`}
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) closeDeleteDialog();
+                    }}
+                >
+                    <section
+                        className={`confirmation-dialog ${closingDeleteDialog ? 'is-closing' : ''}`}
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-job-title"
+                        aria-describedby="delete-job-description"
+                    >
+                        <div className="confirmation-dialog-body">
+                            <h2 id="delete-job-title">Delete job posting?</h2>
+                            <p id="delete-job-description">
+                                Delete <strong>{jobToDelete.title}</strong>? This action cannot be undone.
+                            </p>
+                            {deleteJobError && <div className="alert alert-danger" role="alert">{deleteJobError}</div>}
+                        </div>
+                        <div className="confirmation-dialog-actions">
+                            <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => closeDeleteDialog()}
+                                disabled={deletingJob}
+                                autoFocus
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={confirmDeleteJob}
+                                disabled={deletingJob}
+                                aria-busy={deletingJob}
+                            >
+                                {deletingJob ? 'Deleting…' : 'Delete job'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
+
             {/* View Details Modal Overlay */}
             {selectedJob && (
                 <ViewJobDetailsModal job={selectedJob} onClose={() => setSelectedJob(null)} />
@@ -1308,8 +1428,23 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const dialogRef = React.useRef(null);
     const subDialogRef = React.useRef(null);
     const closeButtonRef = React.useRef(null);
+    const closeTimerRef = React.useRef(null);
+    const [isClosing, setIsClosing] = React.useState(false);
     
     const [modalTab, setModalTab] = React.useState('details');
+
+    const handleClose = React.useCallback(() => {
+        if (isClosing || closeTimerRef.current) return;
+        setIsClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+            closeTimerRef.current = null;
+            onClose();
+        }, 180);
+    }, [isClosing, onClose]);
+
+    React.useEffect(() => () => {
+        if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    }, []);
     
     // AI Resume Screening States
     const [screeningAppId, setScreeningAppId] = React.useState(null);
@@ -1808,7 +1943,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                 } else if (timelineApp) {
                     setTimelineApp(null);
                 } else {
-                    onClose();
+                    handleClose();
                 }
             }
         };
@@ -1846,7 +1981,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('keydown', handleKeyDownTrap);
         };
-    }, [onClose, updatingApp, timelineApp, isSavingStatus]);
+    }, [handleClose, updatingApp, timelineApp, isSavingStatus]);
 
     React.useEffect(() => {
         if (updatingApp && subDialogRef.current) {
@@ -1858,10 +1993,10 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     }, [updatingApp]);
 
     return (
-        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className={`modal-backdrop ${isClosing ? 'is-closing' : ''}`} onClick={(e) => e.target === e.currentTarget && handleClose()}>
             <div 
                 ref={dialogRef}
-                className="modal-content" 
+                className={`modal-content ${isClosing ? 'is-closing' : ''}`}
                 role="dialog" 
                 aria-modal="true" 
                 aria-labelledby="modal-title"
@@ -1877,7 +2012,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             ref={closeButtonRef}
                             className="btn btn-ghost btn-sm" 
                             style={{ padding: 0, width: '28px', height: '28px' }} 
-                            onClick={onClose}
+                            onClick={handleClose}
                             aria-label="Close details"
                         >
                             ✕

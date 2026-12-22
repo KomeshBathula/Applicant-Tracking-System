@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 
 const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
     const [title, setTitle] = useState('');
@@ -10,6 +10,8 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
     const [salaryRange, setSalaryRange] = useState('');
     const [status, setStatus] = useState('OPEN');
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const submitLockRef = useRef(false);
 
     useEffect(() => {
         if (initialData) {
@@ -24,27 +26,35 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
         }
     }, [initialData]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current) return;
         if (!title.trim() || !company.trim() || !location.trim() || !description.trim() || !experienceRequired.trim() || !salaryRange.trim()) {
             setError('All fields are required.');
             return;
         }
         setError('');
-        onSubmit({
-            title,
-            company,
-            location,
-            description,
-            employmentType,
-            experienceRequired,
-            salaryRange,
-            status
-        });
+        submitLockRef.current = true;
+        setSubmitting(true);
+        try {
+            await onSubmit({
+                title,
+                company,
+                location,
+                description,
+                employmentType,
+                experienceRequired,
+                salaryRange,
+                status
+            });
+        } finally {
+            submitLockRef.current = false;
+            setSubmitting(false);
+        }
     };
 
     return (
-        <div className="card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+        <div className="card job-form-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
             <div className="card-header">
                 <h3 className="card-title" style={{ fontSize: '1.15rem' }}>{titleText}</h3>
             </div>
@@ -163,8 +173,10 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
                     </div>
 
                     <div className="form-actions">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancel</button>
-                        <button type="submit" className="btn btn-primary btn-sm">Save Job Posting</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel} disabled={submitting}>Cancel</button>
+                        <button type="submit" className="btn btn-primary btn-sm" disabled={submitting} aria-busy={submitting}>
+                            {submitting ? 'Saving…' : 'Save Job Posting'}
+                        </button>
                     </div>
                 </form>
             </div>
