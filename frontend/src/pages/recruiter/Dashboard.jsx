@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState, useEffect } from 'react';
+import React, { useCallback, useContext, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
@@ -57,7 +57,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [jobToDelete, setJobToDelete] = useState(null);
     const [deletingJob, setDeletingJob] = useState(false);
     const [deleteJobError, setDeleteJobError] = useState('');
+    const [closingDeleteDialog, setClosingDeleteDialog] = useState(false);
     const deleteLockRef = useRef(false);
+    const deleteCloseTimerRef = useRef(null);
 
     // Candidates state
     const [candidates, setCandidates] = useState([]);
@@ -424,8 +426,19 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const handleDelete = async (jobId) => {
         const job = jobs.find((item) => item.id === jobId);
         setDeleteJobError('');
+        setClosingDeleteDialog(false);
         setJobToDelete(job || { id: jobId, title: 'this job posting' });
     };
+
+    const closeDeleteDialog = useCallback((afterDelete = false) => {
+        if (deleteCloseTimerRef.current || (deleteLockRef.current && !afterDelete)) return;
+        setClosingDeleteDialog(true);
+        deleteCloseTimerRef.current = window.setTimeout(() => {
+            deleteCloseTimerRef.current = null;
+            setJobToDelete(null);
+            setClosingDeleteDialog(false);
+        }, 180);
+    }, []);
 
     const confirmDeleteJob = async () => {
         if (!jobToDelete || deleteLockRef.current) return;
@@ -436,7 +449,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             const res = await api.delete(`/jobs/${jobToDelete.id}`);
             if (res.data?.success) {
                 notifyDashboard('Job posting deleted successfully!', 'success');
-                setJobToDelete(null);
+                closeDeleteDialog(true);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
             } else {
@@ -453,11 +466,17 @@ const Dashboard = ({ section = 'dashboard' }) => {
     useEffect(() => {
         if (!jobToDelete) return undefined;
         const handleDialogKeyDown = (event) => {
-            if (event.key === 'Escape' && !deleteLockRef.current) setJobToDelete(null);
+            if (event.key === 'Escape') closeDeleteDialog();
         };
         document.addEventListener('keydown', handleDialogKeyDown);
-        return () => document.removeEventListener('keydown', handleDialogKeyDown);
-    }, [jobToDelete]);
+        return () => {
+            document.removeEventListener('keydown', handleDialogKeyDown);
+            if (deleteCloseTimerRef.current) {
+                window.clearTimeout(deleteCloseTimerRef.current);
+                deleteCloseTimerRef.current = null;
+            }
+        };
+    }, [jobToDelete, closeDeleteDialog]);
 
     const startEdit = (job) => {
         setEditingJob(job);
@@ -1325,13 +1344,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
             {jobToDelete && (
                 <div
-                    className="modal-backdrop"
+                    className={`modal-backdrop ${closingDeleteDialog ? 'is-closing' : ''}`}
                     onMouseDown={(event) => {
-                        if (event.target === event.currentTarget && !deletingJob) setJobToDelete(null);
+                        if (event.target === event.currentTarget) closeDeleteDialog();
                     }}
                 >
                     <section
-                        className="confirmation-dialog"
+                        className={`confirmation-dialog ${closingDeleteDialog ? 'is-closing' : ''}`}
                         role="alertdialog"
                         aria-modal="true"
                         aria-labelledby="delete-job-title"
@@ -1348,7 +1367,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
-                                onClick={() => setJobToDelete(null)}
+                                onClick={() => closeDeleteDialog()}
                                 disabled={deletingJob}
                                 autoFocus
                             >
@@ -1380,8 +1399,23 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const dialogRef = React.useRef(null);
     const subDialogRef = React.useRef(null);
     const closeButtonRef = React.useRef(null);
+    const closeTimerRef = React.useRef(null);
+    const [isClosing, setIsClosing] = React.useState(false);
     
     const [modalTab, setModalTab] = React.useState('details');
+
+    const handleClose = React.useCallback(() => {
+        if (isClosing || closeTimerRef.current) return;
+        setIsClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+            closeTimerRef.current = null;
+            onClose();
+        }, 180);
+    }, [isClosing, onClose]);
+
+    React.useEffect(() => () => {
+        if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    }, []);
     
     // AI Resume Screening States
     const [screeningAppId, setScreeningAppId] = React.useState(null);
@@ -1880,7 +1914,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                 } else if (timelineApp) {
                     setTimelineApp(null);
                 } else {
-                    onClose();
+                    handleClose();
                 }
             }
         };
@@ -1918,7 +1952,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('keydown', handleKeyDownTrap);
         };
-    }, [onClose, updatingApp, timelineApp, isSavingStatus]);
+    }, [handleClose, updatingApp, timelineApp, isSavingStatus]);
 
     React.useEffect(() => {
         if (updatingApp && subDialogRef.current) {
@@ -1930,10 +1964,10 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     }, [updatingApp]);
 
     return (
-        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className={`modal-backdrop ${isClosing ? 'is-closing' : ''}`} onClick={(e) => e.target === e.currentTarget && handleClose()}>
             <div 
                 ref={dialogRef}
-                className="modal-content" 
+                className={`modal-content ${isClosing ? 'is-closing' : ''}`}
                 role="dialog" 
                 aria-modal="true" 
                 aria-labelledby="modal-title"
@@ -1949,7 +1983,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             ref={closeButtonRef}
                             className="btn btn-ghost btn-sm" 
                             style={{ padding: 0, width: '28px', height: '28px' }} 
-                            onClick={onClose}
+                            onClick={handleClose}
                             aria-label="Close details"
                         >
                             ✕

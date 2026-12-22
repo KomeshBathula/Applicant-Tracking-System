@@ -54,7 +54,7 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
     };
 
     return (
-        <div className="card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+        <div className="card job-form-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
             <div className="card-header">
                 <h3 className="card-title" style={{ fontSize: '1.15rem' }}>{titleText}</h3>
             </div>

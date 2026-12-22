@@ -313,7 +313,9 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
 
                 {/* Content Area */}
                 <main className="content-area">
-                    {children}
+                    <div className="page-transition" key={activeTab}>
+                        {children}
+                    </div>
                 </main>
             </div>
             <ChangePasswordModal />
