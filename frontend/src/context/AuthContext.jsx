@@ -132,6 +132,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem('user');
         setToken(null);
         setUser(null);
+        window.location.replace('/home');
     };
 
     const updateUserInContext = (updatedUser) => {
