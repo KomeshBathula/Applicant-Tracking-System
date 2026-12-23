@@ -49,8 +49,9 @@ const Home = () => {
             {/* Header */}
             <header className="topbar" style={{ padding: '0 2rem' }}>
                 <div className="topbar-left">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' }}>
-                        <span style={{ color: 'var(--text-primary)' }}>ATS Careers</span>
+                    <div className="brand-wordmark">
+                        <img className="brand-mark brand-mark-large" src="/ats-mark.svg" alt="" aria-hidden="true" />
+                        <span>ATS Careers</span>
                     </div>
                 </div>
                 <div className="topbar-right">
@@ -62,14 +63,41 @@ const Home = () => {
             <div className="auth-split-container" style={{ flex: 1 }}>
                 {/* Left Panel: Application Overview & Branding */}
                 <div className="auth-split-sidebar">
-                    <div style={{ maxWidth: '420px' }}>
-                        <h1 style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-primary)', marginBottom: '1rem' }}>
-                            Applicant tracking system
-                        </h1>
+                    <div className="auth-overview">
+                        <div className="auth-brand-lockup">
+                            <img className="auth-brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
+                            <span>Recruitment workspace</span>
+                        </div>
+                        <h1 className="auth-overview-title">Hiring, from first application to final decision.</h1>
+                        <p className="auth-overview-copy">One place for open roles, candidate profiles, interviews, and application progress.</p>
 
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '2rem' }}>
-                            Find open roles, manage applications, and track interviews.
-                        </p>
+                        <div className="auth-feature-list">
+                            <article className="auth-feature">
+                                <span className="auth-feature-index">01</span>
+                                <div>
+                                    <h2>Manage open roles</h2>
+                                    <p>Create job postings and review applicants in one workspace.</p>
+                                </div>
+                            </article>
+                            <article className="auth-feature">
+                                <span className="auth-feature-index">02</span>
+                                <div>
+                                    <h2>Keep hiring moving</h2>
+                                    <p>Track application progress and schedule interviews.</p>
+                                </div>
+                            </article>
+                            <article className="auth-feature">
+                                <span className="auth-feature-index">03</span>
+                                <div>
+                                    <h2>Keep candidate details together</h2>
+                                    <p>Review profiles, resumes, and application history.</p>
+                                </div>
+                            </article>
+                        </div>
+                        <div className="auth-process">
+                            <span>Application flow</span>
+                            <strong>Applied <i /> Review <i /> Interview <i /> Decision</strong>
+                        </div>
 
                     </div>
                 </div>

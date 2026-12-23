@@ -173,7 +173,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
             <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
                 <div className="sidebar-header">
                     <div className="sidebar-brand">
-                        <div className="sidebar-brand-icon" aria-hidden="true">A</div>
+                        <img className="brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         {!collapsed && <span>ATS Portal</span>}
                     </div>
                     <button 
@@ -343,9 +343,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
 
                 {/* Content Area */}
                 <main className="content-area">
-                    <div className="page-transition" key={activeTab}>
-                        {children}
-                    </div>
+                    {children}
                 </main>
             </div>
             <ChangePasswordModal />

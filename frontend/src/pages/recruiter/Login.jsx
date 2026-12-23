@@ -78,7 +78,7 @@ const Login = () => {
             <div className="auth-split-sidebar" style={{ backgroundColor: 'var(--bg-secondary)' }}>
                 <div style={{ maxWidth: '400px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem', marginBottom: '4rem' }}>
-                        <div className="sidebar-brand-icon" style={{ width: '32px', height: '32px', fontSize: '0.9rem', backgroundColor: 'var(--success-color)' }}>▲</div>
+                        <img className="brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         <span style={{ color: 'var(--text-primary)' }}>ATS Portal</span>
                     </div>
                     
