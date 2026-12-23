@@ -77,6 +77,7 @@ function AppRoutes() {
                             } 
                         />
                         <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard section="users" /></ProtectedRoute>} />
+                        <Route path="/admin/profile" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard section="profile" /></ProtectedRoute>} />
                         <Route path="/admin/roles" element={<Navigate to="/admin/users" replace />} />
                         <Route path="/admin/settings" element={<Navigate to="/admin/users" replace />} />
 

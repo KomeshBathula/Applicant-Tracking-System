@@ -5,7 +5,7 @@ import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, checkUsername } = useContext(AuthContext);
+    const { user, checkUsername, logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
@@ -197,7 +197,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
+        {
             id: 'users', 
             label: 'Users Management', 
             path: '/admin/users',
@@ -207,6 +207,17 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     <circle cx="9" cy="7" r="4"></circle>
                     <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                     <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+            )
+        },
+        {
+            id: 'profile',
+            label: 'Profile',
+            path: '/admin/profile',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
                 </svg>
             )
         },
@@ -401,6 +412,57 @@ const Dashboard = ({ section = 'dashboard' }) => {
                         )}
                     </div>
                 </div>
+            )}
+
+            {activeTab === 'profile' && (
+                <section className="profile-page">
+                    <div className="page-heading">
+                        <div>
+                            <h1>Profile</h1>
+                        </div>
+                    </div>
+                    <div className="profile-grid">
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account details</h2>
+                            </div>
+                            <div className="card-body profile-details">
+                                <div className="profile-field">
+                                    <span>Full name</span>
+                                    <strong>{user?.fullName || '—'}</strong>
+                                </div>
+                                <div className="profile-field">
+                                    <span>Email address</span>
+                                    <strong>{user?.email || '—'}</strong>
+                                </div>
+                                {user?.username && (
+                                    <div className="profile-field">
+                                        <span>Username</span>
+                                        <strong>@{user.username}</strong>
+                                    </div>
+                                )}
+                                <div className="profile-field">
+                                    <span>Role</span>
+                                    <strong>Super Administrator</strong>
+                                </div>
+                                {user?.createdAt && (
+                                    <div className="profile-field">
+                                        <span>Account created</span>
+                                        <strong>{new Date(user.createdAt).toLocaleDateString()}</strong>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+                        <section className="card profile-card">
+                            <div className="card-header">
+                                <h2 className="card-title">Account actions</h2>
+                            </div>
+                            <div className="card-body profile-actions">
+                                <button type="button" className="btn btn-danger" onClick={logout}>Sign out</button>
+                            </div>
+                        </section>
+                    </div>
+                </section>
             )}
 
             {/* Modal: Create Company Admin */}
