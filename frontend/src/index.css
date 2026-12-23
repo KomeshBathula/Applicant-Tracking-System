@@ -1220,6 +1220,10 @@ pre,
   height: 40px;
 }
 
+.brand-mark-centered {
+  margin: 0 auto 1rem;
+}
+
 .brand-wordmark {
   display: flex;
   align-items: center;
@@ -1342,7 +1346,6 @@ h3 { font-size: 1.05rem; }
 
 .application-route-transition {
   animation: route-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity;
 }
 
 @keyframes route-enter {
