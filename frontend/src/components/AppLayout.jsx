@@ -68,7 +68,9 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const navigate = useNavigate();
     const [collapsed, setCollapsed] = useState(false);
     const isRecruiterWorkspace = roleTitle === 'Recruiter' || roleTitle === 'Company Admin';
-    const sidebarItems = isRecruiterWorkspace
+    const usesProfileButton = isRecruiterWorkspace || roleTitle === 'Candidate';
+    const profilePath = roleTitle === 'Candidate' ? '/candidate/profile' : '/recruiter/profile';
+    const sidebarItems = usesProfileButton
         ? navigationItems.filter((item) => item.id !== 'profile')
         : navigationItems;
     
@@ -205,7 +207,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                         </NavLink>
                     ))}
                     
-                    {!isRecruiterWorkspace && (
+                    {!usesProfileButton && (
                         <button
                             className="sidebar-item"
                             onClick={logout}
@@ -224,11 +226,11 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                     )}
                 </div>
                 <div className="sidebar-footer">
-                    {isRecruiterWorkspace ? (
+                    {usesProfileButton ? (
                         <button
                             type="button"
                             className={`sidebar-profile-button ${activeTab === 'profile' ? 'active' : ''}`}
-                            onClick={() => navigate('/recruiter/profile')}
+                            onClick={() => navigate(profilePath)}
                             title={`Open profile for ${user?.fullName || 'your account'}`}
                             aria-label={`Open profile for ${user?.fullName || 'your account'}`}
                         >

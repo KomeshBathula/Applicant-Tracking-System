@@ -107,6 +107,26 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const updateProfile = async (profile) => {
+        try {
+            const response = await api.put('/profile/me', profile);
+            if (response.data?.success) {
+                const { token: updatedToken, user: updatedUser } = response.data.data;
+                localStorage.setItem('token', updatedToken);
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+                setToken(updatedToken);
+                setUser(updatedUser);
+                return { success: true, data: updatedUser };
+            }
+            return { success: false, message: response.data?.message || 'Could not update your profile.' };
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'Could not update your profile. Try again.'
+            };
+        }
+    };
+
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
@@ -120,7 +140,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, loading, login, register, checkUsername, changePassword, logout, setUser: updateUserInContext }}>
+        <AuthContext.Provider value={{ user, token, loading, login, register, checkUsername, changePassword, updateProfile, logout, setUser: updateUserInContext }}>
             {children}
         </AuthContext.Provider>
     );
