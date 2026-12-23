@@ -68,8 +68,13 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const navigate = useNavigate();
     const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches);
     const isRecruiterWorkspace = roleTitle === 'Recruiter' || roleTitle === 'Company Admin';
-    const usesProfileButton = isRecruiterWorkspace || roleTitle === 'Candidate';
-    const profilePath = roleTitle === 'Candidate' ? '/candidate/profile' : '/recruiter/profile';
+    const isSuperAdministrator = roleTitle === 'Super Administrator';
+    const usesProfileButton = isRecruiterWorkspace || roleTitle === 'Candidate' || isSuperAdministrator;
+    const profilePath = roleTitle === 'Candidate'
+        ? '/candidate/profile'
+        : isSuperAdministrator
+            ? '/admin/profile'
+            : '/recruiter/profile';
     const sidebarItems = usesProfileButton
         ? navigationItems.filter((item) => item.id !== 'profile')
         : navigationItems;
