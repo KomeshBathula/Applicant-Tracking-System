@@ -13,7 +13,7 @@ const Home = () => {
     const [loginLoading, setLoginLoading] = useState(false);
 
     useEffect(() => {
-        document.title = "ATS Portal - Career & Applicant Platform";
+        document.title = "Applicant Tracking System - Sign In";
         if (user) {
             const roleClean = user.role.replace('ROLE_', '');
             if (roleClean === 'ADMIN') navigate('/admin/dashboard');
@@ -51,7 +51,7 @@ const Home = () => {
                 <div className="topbar-left">
                     <div className="brand-wordmark">
                         <img className="brand-mark brand-mark-large" src="/ats-mark.svg" alt="" aria-hidden="true" />
-                        <span>ATS Careers</span>
+                        <span>Applicant Tracking System</span>
                     </div>
                 </div>
                 <div className="topbar-right">
@@ -64,10 +64,6 @@ const Home = () => {
                 {/* Left Panel: Application Overview & Branding */}
                 <div className="auth-split-sidebar">
                     <div className="auth-overview">
-                        <div className="auth-brand-lockup">
-                            <img className="auth-brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
-                            <span>Recruitment workspace</span>
-                        </div>
                         <h1 className="auth-overview-title">Hiring, from first application to final decision.</h1>
                         <p className="auth-overview-copy">One place for open roles, candidate profiles, interviews, and application progress.</p>
 
@@ -94,11 +90,6 @@ const Home = () => {
                                 </div>
                             </article>
                         </div>
-                        <div className="auth-process">
-                            <span>Application flow</span>
-                            <strong>Applied <i /> Review <i /> Interview <i /> Decision</strong>
-                        </div>
-
                     </div>
                 </div>
 
