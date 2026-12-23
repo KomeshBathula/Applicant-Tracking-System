@@ -81,7 +81,7 @@ const Login = () => {
             <div className="card" style={{ maxWidth: '400px', width: '100%', borderTop: '4px solid var(--danger-color)' }}>
                 <div className="card-body" style={{ padding: '2.5rem 2rem' }}>
                     <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', justifySelf: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: '8px', backgroundColor: 'var(--danger-light)', color: 'var(--danger-color)', fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem' }}>▲</div>
+                        <img className="brand-mark brand-mark-large brand-mark-centered" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.25rem' }}>Admin Control Center</h2>
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Sign in to manage system configurations</p>
                     </div>

@@ -66,7 +66,7 @@ const getNotificationIcon = (type) => {
 const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const { user, logout } = useContext(AuthContext);
     const navigate = useNavigate();
-    const [collapsed, setCollapsed] = useState(false);
+    const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches);
     const isRecruiterWorkspace = roleTitle === 'Recruiter' || roleTitle === 'Company Admin';
     const usesProfileButton = isRecruiterWorkspace || roleTitle === 'Candidate';
     const profilePath = roleTitle === 'Candidate' ? '/candidate/profile' : '/recruiter/profile';
@@ -170,24 +170,28 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     return (
         <div className="app-container">
             {/* Sidebar */}
-            <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
+            <aside id="portal-sidebar" className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
                 <div className="sidebar-header">
                     <div className="sidebar-brand">
-                        <div className="sidebar-brand-icon" aria-hidden="true">A</div>
+                        <img className="brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         {!collapsed && <span>ATS Portal</span>}
                     </div>
                     <button 
-                        className="btn btn-ghost btn-sm" 
+                        type="button"
+                        className="btn btn-ghost btn-sm sidebar-toggle"
                         onClick={() => setCollapsed(!collapsed)}
-                        style={{ padding: 0, width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                         title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+                        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        aria-controls="portal-sidebar"
+                        aria-expanded={!collapsed}
+                        style={{ display: 'flex', visibility: 'visible', opacity: 1 }}
                     >
                         {collapsed ? (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="9 18 15 12 9 6"></polyline>
                             </svg>
                         ) : (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="15 18 9 12 15 6"></polyline>
                             </svg>
                         )}
@@ -343,9 +347,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
 
                 {/* Content Area */}
                 <main className="content-area">
-                    <div className="page-transition" key={activeTab}>
-                        {children}
-                    </div>
+                    {children}
                 </main>
             </div>
             <ChangePasswordModal />

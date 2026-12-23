@@ -1,10 +1,9 @@
 import React, { useContext } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
     const { user, token, loading } = useContext(AuthContext);
-    const location = useLocation();
 
     if (loading) {
         return (
@@ -16,14 +15,9 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     }
 
     if (!token || !user) {
-        // Store location to redirect back after successful login
-        let loginPath = '/home';
-        if (location.pathname.startsWith('/admin')) {
-            loginPath = '/super-admin/login';
-        } else if (location.pathname.startsWith('/recruiter')) {
-            loginPath = '/company-admin/login';
-        }
-        return <Navigate to={loginPath} state={{ from: location }} replace />;
+        // All roles use the shared sign-in page. This also prevents a brief
+        // role-specific login redirect while logout clears the current session.
+        return <Navigate to="/home" replace />;
     }
 
     // Convert ROLE_ADMIN -> ADMIN, ROLE_RECRUITER -> RECRUITER, ROLE_CANDIDATE -> CANDIDATE

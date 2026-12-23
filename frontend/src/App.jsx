@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -12,12 +12,12 @@ import RecruiterDashboard from './pages/recruiter/Dashboard';
 import AdminDashboard from './pages/admin/Dashboard';
 import Unauthorized from './pages/Unauthorized';
 
-function App() {
+function AppRoutes() {
+    const location = useLocation();
+
     return (
-        <ThemeProvider>
-            <AuthProvider>
-                <Router>
-                    <Routes>
+        <div className="application-route-transition" key={location.pathname}>
+            <Routes>
                         {/* Default route redirects to /home */}
                         <Route path="/" element={<Navigate to="/home" replace />} />
                         <Route path="/home" element={<Home />} />
@@ -85,9 +85,19 @@ function App() {
 
                         {/* Catch all redirect to /home */}
                         <Route path="*" element={<Navigate to="/home" replace />} />
-                    </Routes>
-                </Router>
-            </AuthProvider>
+            </Routes>
+        </div>
+    );
+}
+
+function App() {
+    return (
+        <ThemeProvider>
+            <Router>
+                <AuthProvider>
+                    <AppRoutes />
+                </AuthProvider>
+            </Router>
         </ThemeProvider>
     );
 }

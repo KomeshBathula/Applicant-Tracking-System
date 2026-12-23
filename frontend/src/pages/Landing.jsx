@@ -23,7 +23,7 @@ const Landing = () => {
             <header className="topbar" style={{ padding: '0 2rem' }}>
                 <div className="topbar-left">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.15rem' }}>
-                        <div className="sidebar-brand-icon" style={{ width: '28px', height: '28px', fontSize: '0.85rem' }}>▲</div>
+                        <img className="brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         <span>ATS Portal</span>
                     </div>
                 </div>

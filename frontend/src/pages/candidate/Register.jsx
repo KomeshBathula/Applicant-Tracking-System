@@ -132,6 +132,7 @@ const Register = () => {
             <header className="topbar" style={{ padding: '0 2rem' }}>
                 <div className="topbar-left">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' }}>
+                        <img className="brand-mark brand-mark-large" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         <span style={{ color: 'var(--text-primary)' }}>ATS Careers</span>
                     </div>
                 </div>
