@@ -37,6 +37,11 @@ An enterprise-grade Applicant Tracking System built with Java 21, Spring Boot 3,
 - **Application Reactivation**: Automatic application reactivation and state history logging for candidates re-applying to previously withdrawn positions.
 - **Resume Upload & Validation**: Double-validation file inspection (MIME magic bytes and file extension) with automated disk pruning upon re-upload.
 
+### Profile Management
+- **Edit Personal Details**: Candidates, Recruiters, and Company Admins can update their full name, username, and email from their profile page.
+- **Username Availability**: Availability is checked when profile changes are saved. A taken username is reported inline, without making a separate availability request while typing.
+- **Email Changes**: A successful email update returns a refreshed session token so the user stays signed in with the new email address.
+
 ---
 
 ## System Architecture
@@ -160,6 +165,12 @@ The AI screening system evaluates candidate resumes against job descriptions thr
 | PATCH | `/{id}/status` | Recruiter, Admin | Update candidate application status |
 | POST | `/{id}/withdraw` | Candidate, Admin | Soft-withdraw an application |
 | GET | `/{id}/timeline` | Authenticated | Retrieve application status transition log |
+
+### Profile Management — `/api/profile`
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| PUT | `/me` | Candidate, Recruiter, Company Admin | Update the signed-in user's full name, username, and email; validates unique username and email and returns the updated user with a refreshed JWT |
 
 ---
 
