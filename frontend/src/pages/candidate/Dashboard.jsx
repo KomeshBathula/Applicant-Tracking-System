@@ -6,6 +6,7 @@ import api from '../../services/api';
 import SearchBar from '../../components/SearchBar';
 import JobList from '../../components/JobList';
 import Pagination from '../../components/Pagination';
+import ProfileEditor from '../../components/ProfileEditor';
 
 const Dashboard = ({ section = 'dashboard' }) => {
     const { user, setUser, logout } = useContext(AuthContext);
@@ -878,6 +879,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 </div>
                             )}
                         </div>
+                        <ProfileEditor />
 
                         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem' }}>
                             <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>Resume Attachment</label>

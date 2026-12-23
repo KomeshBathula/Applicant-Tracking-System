@@ -1261,7 +1261,8 @@ h3 { font-size: 1.05rem; }
 }
 
 .page-transition {
-  animation: page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity;
 }
 
 @keyframes page-enter {
@@ -1516,6 +1517,54 @@ h3 { font-size: 1.05rem; }
   font-weight: 600;
 }
 
+.profile-editor-toolbar,
+.profile-editor {
+  grid-column: 1 / -1;
+}
+
+.profile-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.profile-editor {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.profile-editor-success {
+  color: var(--success-color);
+  font-size: 0.85rem;
+}
+
+.profile-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.profile-editor-fields .form-group {
+  min-width: 0;
+}
+
+.profile-editor-help {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.profile-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
 .profile-actions {
   display: flex;
   align-items: flex-start;
@@ -1676,6 +1725,10 @@ h3 { font-size: 1.05rem; }
 
   .profile-grid,
   .profile-details {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-editor-fields {
     grid-template-columns: 1fr;
   }
 

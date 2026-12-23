@@ -7,6 +7,7 @@ import SearchBar from '../../components/SearchBar';
 import JobList from '../../components/JobList';
 import Pagination from '../../components/Pagination';
 import JobForm from '../../components/JobForm';
+import ProfileEditor from '../../components/ProfileEditor';
 
 const Dashboard = ({ section = 'dashboard' }) => {
     const { user, checkUsername, logout } = useContext(AuthContext);
@@ -949,7 +950,6 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     <div className="page-heading">
                         <div>
                             <h1>Profile</h1>
-                            <p>Account details and actions.</p>
                         </div>
                     </div>
                     <div className="profile-grid">
@@ -988,6 +988,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         <strong>{new Date(user.createdAt).toLocaleDateString()}</strong>
                                     </div>
                                 )}
+                                <ProfileEditor />
                             </div>
                         </section>
                         <section className="card profile-card">

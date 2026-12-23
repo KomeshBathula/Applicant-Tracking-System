@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -16,6 +17,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailOrUsername(String email, String username);
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.id <> :userId AND " +
+            "(LOWER(u.username) = LOWER(:username) OR LOWER(u.email) = LOWER(:email))")
+    List<User> findProfileConflicts(
+            @org.springframework.data.repository.query.Param("userId") Long userId,
+            @org.springframework.data.repository.query.Param("username") String username,
+            @org.springframework.data.repository.query.Param("email") String email);
     Page<User> findByRoleRoleName(RoleName roleName, Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("SELECT u FROM User u LEFT JOIN u.company c WHERE " +
