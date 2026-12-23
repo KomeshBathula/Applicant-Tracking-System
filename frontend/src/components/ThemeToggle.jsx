@@ -7,17 +7,9 @@ const ThemeToggle = () => {
     return (
         <button 
             onClick={toggleTheme} 
-            className="btn btn-secondary btn-sm"
-            style={{ 
-                padding: 0,
-                height: '36px',
-                width: '36px',
-                borderRadius: '8px',
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                cursor: 'pointer'
-            }}
+            type="button"
+            className="btn btn-secondary icon-button"
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
             {isDark ? (
