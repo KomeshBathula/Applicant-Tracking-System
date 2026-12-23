@@ -8,7 +8,7 @@ import JobList from '../../components/JobList';
 import Pagination from '../../components/Pagination';
 
 const Dashboard = ({ section = 'dashboard' }) => {
-    const { user, setUser } = useContext(AuthContext);
+    const { user, setUser, logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const activeTab = section;
     const setActiveTab = (tab) => navigate(`/candidate/${tab}`);
@@ -849,13 +849,16 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'profile' && (
-                <div className="card" style={{ maxWidth: '640px' }}>
-                    <div className="card-header">
-                        <h3 className="card-title">Candidate Profile</h3>
-                        <p className="card-subtitle">Your personal details and attachments</p>
+                <section className="profile-page">
+                    <div className="page-heading">
+                        <div><h1>Profile</h1></div>
                     </div>
-                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+                    <div className="card profile-card">
+                        <div className="card-header">
+                            <h2 className="card-title">Account details</h2>
+                        </div>
+                        <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        <div className="candidate-profile-details">
                             <div>
                                 <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Full Name</label>
                                 <strong style={{ color: 'var(--text-primary)', fontSize: '1rem', display: 'block', marginTop: '0.25rem' }}>{user?.fullName}</strong>
@@ -868,6 +871,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Member Since</label>
                                 <strong style={{ color: 'var(--text-primary)', fontSize: '1rem', display: 'block', marginTop: '0.25rem' }}>{user ? new Date(user.createdAt).toLocaleDateString() : ''}</strong>
                             </div>
+                            {user?.username && (
+                                <div>
+                                    <label className="form-label" style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Username</label>
+                                    <strong style={{ color: 'var(--text-primary)', fontSize: '1rem', display: 'block', marginTop: '0.25rem' }}>@{user.username}</strong>
+                                </div>
+                            )}
                         </div>
 
                         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem' }}>
@@ -926,8 +935,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 </div>
                             )}
                         </div>
+                        <div className="profile-actions-row">
+                            <h3>Account actions</h3>
+                            <button type="button" className="btn btn-danger" onClick={logout}>Sign out</button>
+                        </div>
+                        </div>
                     </div>
-                </div>
+                </section>
             )}
 
             {/* View Details Modal Overlay */}
