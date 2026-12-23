@@ -71,3 +71,14 @@
 .role-row p { margin-top: 6px; }
 @media (max-width: 980px) { .candidate-overview-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .discovery-band { padding: 20px; } .role-row { flex-wrap: wrap; } }
+
+/* Recruiter: compact totals support a posting worklist and dated agenda. */
+.recruiter-summary { display: flex; flex-wrap: wrap; gap: 32px; padding: 20px 28px; margin-bottom: 24px; }
+.summary-value { display: grid; gap: 6px; min-width: 130px; }
+.summary-value span { color: var(--text-secondary); font-size: 0.82rem; }
+.summary-value strong { font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.recruiter-overview-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+.directory-link { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px 0; }
+.directory-link h2 { font-size: 1rem; }
+.directory-link p { margin-top: 6px; }
+@media (max-width: 980px) { .recruiter-overview-grid { grid-template-columns: minmax(0, 1fr); } }
