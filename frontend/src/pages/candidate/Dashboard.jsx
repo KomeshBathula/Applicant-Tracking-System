@@ -1,3 +1,6 @@
+import PageHeading from '../../components/PageHeading';
+import EmptyState from '../../components/EmptyState';
+import DialogLayer from '../../components/DialogLayer';
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -20,7 +23,10 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [currentPage, setCurrentPage] = useState(0);
     const [searchFilters, setSearchFilters] = useState({});
     const [loadingJobs, setLoadingJobs] = useState(false);
-    const [totalOpenJobs, setTotalOpenJobs] = useState(0);
+    const [totalOpenJobs, setTotalOpenJobs] = useState(null);
+    const [jobsError, setJobsError] = useState('');
+    const [appsError, setAppsError] = useState('');
+    const [interviewsError, setInterviewsError] = useState('');
     const [recentlyPostedJobs, setRecentlyPostedJobs] = useState([]);
     const [selectedJob, setSelectedJob] = useState(null);
     
@@ -58,7 +64,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             case 'CANCELLED':
                 return { backgroundColor: 'var(--danger-light)', color: 'var(--danger-color)' };
             default:
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
         }
     };
 
@@ -144,6 +150,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const fetchJobs = async (searchParams = {}, pageNum = 0) => {
         setLoadingJobs(true);
+        setJobsError('');
         try {
             const params = {
                 page: pageNum,
@@ -171,6 +178,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 }
             }
         } catch (err) {
+            setJobsError('Could not load jobs. Try searching again.');
+            setTotalOpenJobs(null);
             console.error('Error fetching jobs:', err);
         } finally {
             setLoadingJobs(false);
@@ -196,6 +205,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const fetchMyApplications = async (page = 0, searchVal = appSearch, statusVal = appStatus) => {
         setLoadingApps(true);
+        setAppsError('');
         try {
             const params = {
                 page,
@@ -218,6 +228,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setAppCurrentPage(res.data.data.number);
             }
         } catch (err) {
+            setAppsError('Could not load applications. Try again.');
             console.error('Error fetching applications:', err);
         } finally {
             setLoadingApps(false);
@@ -226,12 +237,14 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const fetchInterviews = async () => {
         setLoadingInterviews(true);
+        setInterviewsError('');
         try {
             const res = await api.get('/interviews/candidate');
             if (res.data && res.data.success) {
                 setInterviews(res.data.data);
             }
         } catch (err) {
+            setInterviewsError('Could not load your interviews. Try again.');
             console.error('Error fetching candidate interviews:', err);
         } finally {
             setLoadingInterviews(false);
@@ -373,19 +386,19 @@ const Dashboard = ({ section = 'dashboard' }) => {
             case 'UNDER_REVIEW':
                 return { backgroundColor: 'var(--status-review)', color: '#ffffff' };
             case 'SHORTLISTED':
-                return { backgroundColor: 'var(--info-color)', color: '#ffffff' };
+                return { backgroundColor: 'var(--info-solid)', color: '#ffffff' };
             case 'INTERVIEW_SCHEDULED':
                 return { backgroundColor: 'var(--status-interview)', color: '#ffffff' };
             case 'INTERVIEWED':
-                return { backgroundColor: 'var(--primary-color)', color: '#ffffff' };
+                return { backgroundColor: 'var(--action-bg)', color: '#ffffff' };
             case 'OFFERED':
                 return { backgroundColor: 'var(--status-offered)', color: '#ffffff' };
             case 'REJECTED':
                 return { backgroundColor: 'var(--status-rejected)', color: '#ffffff' };
             case 'WITHDRAWN':
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
             default:
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
         }
     };
 
@@ -471,6 +484,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     <button 
                         className="btn btn-ghost btn-sm" 
                         style={{ minWidth: 'auto', padding: '0 6px', height: 'auto', color: 'inherit' }} 
+                        aria-label="Dismiss message"
                         onClick={() => setAlertText(null)}
                     >
                         ✕
@@ -479,136 +493,56 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'dashboard' && (
-                <div>
-                    <div className="page-heading">
-                        <div>
-                            <h1>Candidate dashboard</h1>
-                            <p>Jobs, applications, and interviews.</p>
-                        </div>
-                        <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('profile')}>Manage profile</button>
-                    </div>
-
-                    <div className="dashboard-grid dashboard-grid-2-1">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                            <section className="card">
-                                <div className="card-header">
-                                    <h3 className="card-title">My applications</h3>
-                                    <button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('applications')}>View all</button>
-                                </div>
-                                <div className="card-body">
-                                    {loadingApps ? <p role="status">Loading applications…</p> : applications.length === 0 ? (
-                                        <div className="empty-state compact">
-                                            <p>You haven’t applied to any jobs yet.</p>
-                                            <button className="btn btn-secondary btn-sm" onClick={() => setActiveTab('jobs')}>Browse jobs</button>
-                                        </div>
-                                    ) : (
-                                        <div className="dashboard-list">
-                                            {applications.slice(0, 3).map((application) => (
-                                                <div className="dashboard-list-row" key={application.id}>
-                                                    <div>
-                                                        <strong>{application.jobTitle}</strong>
-                                                        <span>{application.company}</span>
-                                                    </div>
-                                                    <span className="badge" style={getStatusBadge(application.status)}>{application.status.replaceAll('_', ' ')}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </section>
-
-                            <div className="card">
-                                <div className="card-header">
-                                    <h3 className="card-title">Recently Posted Jobs</h3>
-                                </div>
-                                <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                    {recentlyPostedJobs.length === 0 ? (
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>No recently posted jobs.</p>
-                                    ) : (
-                                        recentlyPostedJobs.map(job => (
-                                                <div key={job.id} className="dashboard-list-row">
-                                                <div>
-                                                    <h4 style={{ color: 'var(--text-primary)', fontSize: '0.975rem', fontWeight: '600' }}>{job.title}</h4>
-                                                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{job.company} — {job.location}</p>
-                                                </div>
-                                                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                                    <button className="btn btn-secondary btn-sm" onClick={() => setSelectedJob(job)}>View Details</button>
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-                            
-                            {interviews.filter(i => i.status === 'SCHEDULED').length > 0 && (
-                                <div className="card" style={{ borderLeft: '4px solid var(--warning-color)' }}>
-                                    <div className="card-header">
-                                        <h3 className="card-title">Upcoming Interviews</h3>
-                                    </div>
-                                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                        {interviews
-                                            .filter(i => i.status === 'SCHEDULED')
-                                            .slice(0, 3)
-                                            .map(item => (
-                                                <div key={item.id} className="dashboard-list-row">
-                                                    <div>
-                                                        <span className="badge badge-warning" style={{ fontSize: '0.65rem', marginBottom: '0.25rem' }}>
-                                                            {item.interviewRound.replace('_', ' ')}
-                                                        </span>
-                                                        <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: '600' }}>{item.jobTitle}</h4>
-                                                        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{item.company}</p>
-                                                        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                                                            {new Date(item.scheduledDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} ({item.duration} mins)
-                                                        </p>
-                                                    </div>
-                                                    <div>
-                                                        {item.interviewMode === 'ONLINE' && item.meetingLink ? (
-                                                            <a href={item.meetingLink} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">Join</a>
-                                                        ) : (
-                                                            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                                                                {item.interviewMode}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            ))
-                                        }
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                            <div className="card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
-                                <h2 style={{ fontSize: '2.75rem', color: 'var(--primary-color)', fontWeight: 800 }}>{totalOpenJobs}</h2>
-                                <p style={{ color: 'var(--text-secondary)', fontWeight: '500', fontSize: '0.9rem', marginTop: '0.25rem' }}>Open Jobs Available</p>
-                                <button className="btn btn-outline btn-block btn-sm" style={{ marginTop: '1.5rem' }} onClick={() => setActiveTab('jobs')}>Browse Openings</button>
-                            </div>
-
-                            <div className="card">
-                                <div className="card-header">
-                                    <h3 className="card-title">Quick Actions</h3>
-                                </div>
-                                <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                    <button className="btn btn-secondary btn-sm btn-block" style={{ justifyContent: 'flex-start' }} onClick={() => setActiveTab('profile')}>
-                                        Upload Resume
+                <section className="candidate-workspace">
+                    <PageHeading title="Your next opportunity" eyebrow="Candidate workspace" description="Keep your applications and upcoming conversations in view.">
+                        <button className="btn btn-secondary" onClick={() => setActiveTab('profile')}>Resume & profile</button>
+                    </PageHeading>
+                    <section className="discovery-band glass-panel">
+                        <div><span className="page-eyebrow">Explore roles</span><h2>Find a role worth your next step.</h2><p>{totalOpenJobs === null ? 'Browse the job directory.' : `${totalOpenJobs} roles in the job directory.`}</p></div>
+                        <button className="btn btn-primary" onClick={() => setActiveTab('jobs')}>Browse jobs <span aria-hidden="true">→</span></button>
+                    </section>
+                    <div className="candidate-overview-grid">
+                        <section className="card applications-panel">
+                            <div className="card-header"><h2 className="card-title">Application progress</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('applications')}>View all</button></div>
+                            <div className="card-body">
+                                {loadingApps ? <p role="status">Loading applications…</p> : appsError ? <p role="alert">{appsError}</p> : applications.length === 0 ? (
+                                    <EmptyState title="Your applications will appear here" action={<button className="btn btn-secondary" onClick={() => setActiveTab('jobs')}>Find a role</button>}>Apply to a job to start tracking your progress.</EmptyState>
+                                ) : <div className="dashboard-list">{applications.slice(0, 4).map(application => (
+                                    <button className="activity-link" key={application.id} onClick={() => viewTimeline(application)}>
+                                        <span><strong>{application.jobTitle}</strong><small>{application.company}</small></span>
+                                        <span className="badge" style={getStatusBadge(application.status)}>{application.status.replaceAll('_', ' ')}</span>
                                     </button>
-                                    <button className="btn btn-secondary btn-sm btn-block" style={{ justifyContent: 'flex-start' }} onClick={() => setActiveTab('applications')}>
-                                        Check Application Status
-                                    </button>
-                                </div>
+                                ))}</div>}
                             </div>
-                        </div>
+                        </section>
+                        <section className="card agenda-panel">
+                            <div className="card-header"><h2 className="card-title">Next conversations</h2></div>
+                            <div className="card-body">
+                                {loadingInterviews ? <p role="status">Loading interviews…</p> : interviewsError ? <p role="alert">{interviewsError}</p> : interviews.filter(item => item.status === 'SCHEDULED').length === 0 ? <p>No interviews scheduled yet.</p> : interviews.filter(item => item.status === 'SCHEDULED').slice(0, 3).map(item => (
+                                    <div className="agenda-item" key={item.id}>
+                                        <time className="agenda-date" dateTime={item.scheduledDateTime}><strong>{new Date(item.scheduledDateTime).getDate()}</strong><span>{new Date(item.scheduledDateTime).toLocaleString(undefined, { month: 'short' })}</span></time>
+                                        <div><h3>{item.jobTitle}</h3><p>{item.company}</p><p>{new Date(item.scheduledDateTime).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · {item.duration} min</p>
+                                            {item.interviewMode === 'ONLINE' && item.meetingLink && <a className="btn btn-secondary btn-sm" href={item.meetingLink} target="_blank" rel="noreferrer">Join interview</a>}
+                                        </div>
+                                    </div>
+                                ))}
+                                <button className="btn btn-ghost btn-sm agenda-action" onClick={() => setActiveTab('interviews')}>Open interview schedule</button>
+                            </div>
+                        </section>
                     </div>
-                </div>
+                    <section className="recent-roles">
+                        <div className="page-heading"><h2>Recently posted</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('jobs')}>All roles</button></div>
+                        {jobsError ? <p role="alert">{jobsError}</p> : loadingJobs ? <p role="status">Loading roles…</p> : recentlyPostedJobs.length ? recentlyPostedJobs.map(job => (
+                            <div className="role-row" key={job.id}><div><h3>{job.title}</h3><p>{job.company} · {job.location}</p></div><button className="btn btn-secondary" onClick={() => setSelectedJob(job)}>View details</button></div>
+                        )) : <p>No recent job postings.</p>}
+                    </section>
+                </section>
             )}
 
             {activeTab === 'jobs' && (
                 <div>
-                    <div style={{ marginBottom: '1.5rem' }}>
-                        <h2 style={{ fontWeight: 700 }}>Available Openings</h2>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Search and apply to open jobs across our organization.</p>
-                    </div>
+                    <PageHeading title="Find your next role" description="Search jobs and review the details before applying." />
+                    {jobsError && <div role="alert" className="alert alert-danger">{jobsError}</div>}
                     <SearchBar onSearch={handleSearch} showStatusFilter={false} />
                     
                     {loadingJobs ? (
@@ -644,14 +578,15 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
                         <div>
                             <h3 className="card-title">My Applications</h3>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.15rem' }}>Manage and track your submitted applications below.</p>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.15rem' }}>Follow each application from submission to decision.</p>
                         </div>
                         {/* Search and Filters Bar */}
                         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.5rem' }}>
                             <input 
                                 type="text"
                                 className="form-control"
-                                placeholder="Search by job title or company..."
+                                aria-label="Search applications"
+                                placeholder="Search by job title or company"
                                 style={{ flex: 1, minWidth: '200px' }}
                                 value={appSearch}
                                 onChange={(e) => setAppSearch(e.target.value)}
@@ -660,6 +595,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <select
                                 className="form-control"
                                 style={{ width: '180px' }}
+                                aria-label="Application status"
                                 value={appStatus}
                                 onChange={(e) => {
                                     setAppStatus(e.target.value);
@@ -695,6 +631,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                         </div>
                     </div>
                     <div className="card-body" style={{ padding: 0 }}>
+                        {appsError && <div className="alert alert-danger" role="alert">{appsError}</div>}
                         {loadingApps ? (
                             <div style={{ padding: '2rem' }}>
                                 <div className="skeleton" style={{ height: '32px', marginBottom: '1rem' }}></div>
@@ -827,10 +764,10 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                         <a href={item.meetingLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Join Meeting</a>
                                                     )}
                                                     {item.interviewMode === 'OFFLINE' && item.location && (
-                                                        <span>📍 {item.location}</span>
+                                                        <span>Location: {item.location}</span>
                                                     )}
                                                     {item.interviewMode === 'PHONE' && item.location && (
-                                                        <span>📞 {item.location}</span>
+                                                        <span>Phone: {item.location}</span>
                                                     )}
                                                     {item.notes && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{item.notes}</div>}
                                                 </td>
@@ -915,20 +852,19 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                     </svg>
                                 </span>
                                 <span className="upload-zone-text">
-                                    {uploadingResume ? 'Uploading resume...' : 'Drag and drop or click to upload your resume'}
+                                    {uploadingResume ? 'Uploading resume...' : 'Choose a resume to attach to your profile'}
                                 </span>
                                 <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Supported formats: PDF, DOC, DOCX up to 5MB</span>
                                 <input 
                                     type="file" 
                                     accept=".pdf,.doc,.docx" 
                                     onChange={handleResumeUpload} 
-                                    style={{ display: 'none' }}
+                                    className="form-control"
+                                    aria-label="Resume document"
                                     id="resume-file-input"
                                     disabled={uploadingResume}
                                 />
-                                <label htmlFor="resume-file-input" className="btn btn-secondary btn-sm" style={{ marginTop: '0.5rem', pointerEvents: uploadingResume ? 'none' : 'auto' }}>
-                                    Choose File
-                                </label>
+
                             </div>
 
                             {resumeMessage.text && (
@@ -948,11 +884,11 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
             {/* View Details Modal Overlay */}
             {selectedJob && (
-                <div className="modal-backdrop">
+                <DialogLayer label="Job details" onClose={() => setSelectedJob(null)}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--primary-color)' }}>
                         <div className="card-header" style={{ padding: '1.25rem 1.5rem' }}>
                             <h3 className="card-title">{selectedJob.title}</h3>
-                            <button className="btn btn-ghost btn-sm" style={{ padding: 0, width: '28px', height: '28px' }} onClick={() => setSelectedJob(null)}>✕</button>
+                            <button className="btn btn-ghost btn-sm" style={{ padding: 0, width: '28px', height: '28px' }} aria-label="Close job details" onClick={() => setSelectedJob(null)}>×</button>
                         </div>
                         <div className="card-body" style={{ padding: '1.5rem', overflowY: 'auto' }}>
                             <p style={{ fontWeight: '600', fontSize: '0.95rem', color: 'var(--text-primary)' }}>{selectedJob.company} — {selectedJob.location}</p>
@@ -971,18 +907,18 @@ const Dashboard = ({ section = 'dashboard' }) => {
                         <div className="card-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
                             <button className="btn btn-secondary btn-sm" onClick={() => setSelectedJob(null)}>Close</button>
                             {appliedJobIds.has(selectedJob.id) ? (
-                                <button className="btn btn-secondary btn-sm" disabled style={{ opacity: 0.7 }}>✓ Already Applied</button>
+                                <button className="btn btn-secondary btn-sm" disabled style={{ opacity: 0.7 }}>Already applied</button>
                             ) : (
                                 <button className="btn btn-primary btn-sm" onClick={() => handleApply(selectedJob)}>Apply for Job</button>
                             )}
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {/* Application Timeline Audit History Modal Overlay */}
             {selectedTimelineApp && (
-                <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setSelectedTimelineApp(null)}>
+                <DialogLayer label="Application history" onClose={() => setSelectedTimelineApp(null)}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--info-color)', maxWidth: '540px' }}>
                         <div className="card-header" style={{ padding: '1.25rem 1.5rem' }}>
                             <div>
@@ -1062,12 +998,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <button className="btn btn-secondary btn-sm" onClick={() => setSelectedTimelineApp(null)}>Close</button>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {/* Custom Withdraw Confirmation Modal */}
             {appToWithdraw && (
-                <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setAppToWithdraw(null)}>
+                <DialogLayer label="Withdraw application" onClose={() => setAppToWithdraw(null)}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--status-rejected)', maxWidth: '440px' }}>
                         <div className="card-header" style={{ padding: '1.25rem 1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                             <div style={{
@@ -1091,7 +1027,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                         <div className="card-body" style={{ padding: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
                             <p>Are you sure you want to withdraw your application for <strong style={{ color: 'var(--text-primary)' }}>{appToWithdraw.jobTitle}</strong> at <strong style={{ color: 'var(--text-primary)' }}>{appToWithdraw.company}</strong>?</p>
                             <p style={{ marginTop: '0.75rem', padding: '0.6rem 0.8rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', borderLeft: '3px solid var(--status-rejected)', fontSize: '0.85rem' }}>
-                                ℹ️ <strong>Note:</strong> Your application will be marked as withdrawn. Recruiters will be notified of the withdrawal, and you can re-apply to this position at any time.
+                                <strong>Note:</strong> Your application will be marked as withdrawn. Recruiters will be notified of the withdrawal, and you can re-apply to this position at any time.
                             </p>
                         </div>
                         <div className="card-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)', display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
@@ -1099,7 +1035,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <button className="btn btn-danger btn-sm" onClick={() => handleWithdraw(appToWithdraw.id)}>Withdraw Application</button>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
         </AppLayout>
     );
