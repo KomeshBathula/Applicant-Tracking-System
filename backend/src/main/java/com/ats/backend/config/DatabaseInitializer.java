@@ -41,37 +41,39 @@ public class DatabaseInitializer implements CommandLineRunner {
             return;
         }
 
-        // Seed the four documented demo accounts when they are absent.
+        // Create or update the documented demo accounts for this environment.
         Role adminRole = roleRepository.findByRoleName(RoleName.ROLE_ADMIN).orElseThrow();
         Role companyAdminRole = roleRepository.findByRoleName(RoleName.ROLE_COMPANY_ADMIN).orElseThrow();
         Role recruiterRole = roleRepository.findByRoleName(RoleName.ROLE_RECRUITER).orElseThrow();
         Role candidateRole = roleRepository.findByRoleName(RoleName.ROLE_CANDIDATE).orElseThrow();
 
-        com.ats.backend.entity.Company defaultCompany = companyRepository.findByName("Acme Corp")
+        com.ats.backend.entity.Company demoCompany = companyRepository.findByName("SVEC")
                 .orElseGet(() -> companyRepository.save(com.ats.backend.entity.Company.builder()
-                        .name("Acme Corp")
+                        .name("SVEC")
                         .build()));
 
-        seedUserIfMissing("admin@ats.com", "admin", "System Admin", "admin123", adminRole, null);
-        seedUserIfMissing("companyadmin@ats.com", "companyadmin", "Alice Admin", "companyadmin123", companyAdminRole, defaultCompany);
-        seedUserIfMissing("recruiter@ats.com", "recruiter", "John Recruiter", "recruiter123", recruiterRole, defaultCompany);
-        seedUserIfMissing("candidate@ats.com", "candidate", "Jane Candidate", "candidate123", candidateRole, null);
+        seedUser("admin@ats.com", "admin@ats.com", "admin", "Admin", "Admin@123", adminRole, null);
+        seedUser("companyadmin@ats.com", "ramtej@svec.com", "ramtej", "Ramtej", "Ramtej@123", companyAdminRole, demoCompany);
+        seedUser("recruiter@ats.com", "jaideep@svec.com", "jaideep", "Jaideep", "Jaideep@123", recruiterRole, demoCompany);
+        seedUser("candidate@ats.com", "komesh@svec.com", "komesh", "Komesh", "Komesh@123", candidateRole, null);
+        seedUser(null, "pandu@svec.com", "pandu", "Pandu", "Pandu@123", candidateRole, null);
+        seedUser(null, "tejas@svec.com", "tejas", "Tejas", "Tejas@123", candidateRole, null);
     }
 
-    private void seedUserIfMissing(String email, String username, String fullName, String rawPassword, Role role, com.ats.backend.entity.Company company) {
-        if (userRepository.existsByEmail(email) || userRepository.existsByUsername(username)) {
-            return;
-        }
+    private void seedUser(String legacyEmail, String email, String username, String fullName, String rawPassword,
+                          Role role, com.ats.backend.entity.Company company) {
+        User user = (legacyEmail == null ? java.util.Optional.<User>empty() : userRepository.findByEmail(legacyEmail))
+                .or(() -> userRepository.findByEmail(email))
+                .or(() -> userRepository.findByUsername(username))
+                .orElseGet(User::new);
 
-        User user = User.builder()
-                .fullName(fullName)
-                .username(username)
-                .email(email)
-                .password(passwordEncoder.encode(rawPassword))
-                .role(role)
-                .company(company)
-                .enabled(true)
-                .build();
+        user.setFullName(fullName);
+        user.setUsername(username);
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(rawPassword));
+        user.setRole(role);
+        user.setCompany(company);
+        user.setEnabled(true);
         userRepository.save(user);
     }
 }
