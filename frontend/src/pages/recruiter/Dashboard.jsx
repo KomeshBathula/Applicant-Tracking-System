@@ -32,6 +32,11 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     // Add Recruiter Modal State
     const [showAddRecruiterModal, setShowAddRecruiterModal] = useState(false);
+    const recruiterSubmitLock = useRef(false);
+    const [accessTarget, setAccessTarget] = useState(null);
+    const [accessBusy, setAccessBusy] = useState(false);
+    const [accessError, setAccessError] = useState('');
+    const accessLock = useRef(false);
     const [recruiterFullName, setRecruiterFullName] = useState('');
     const [recruiterUsername, setRecruiterUsername] = useState('');
     const [recruiterEmail, setRecruiterEmail] = useState('');
@@ -318,6 +323,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const handleCreateRecruiter = async (e) => {
         e.preventDefault();
+        if (recruiterSubmitLock.current) return;
         setRecruiterModalError('');
         setRecruiterModalSuccess('');
 
@@ -337,6 +343,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             return;
         }
 
+        recruiterSubmitLock.current = true;
         setRecruiterModalLoading(true);
         try {
             const res = await api.post('/company-admin/recruiters', {
@@ -362,23 +369,34 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } catch (err) {
             setRecruiterModalError(err.response?.data?.message || 'Failed to create recruiter.');
         } finally {
+            recruiterSubmitLock.current = false;
             setRecruiterModalLoading(false);
         }
     };
 
     const handleToggleRecruiterStatus = async (recruiterId, currentEnabled) => {
+        if (accessLock.current) return;
+        accessLock.current = true;
+        setAccessBusy(true);
+        setAccessError('');
         try {
             await api.patch(`/company-admin/recruiters/${recruiterId}/status?enabled=${!currentEnabled}`);
             fetchRecruiters(recruiterPage);
+            setAccessTarget(null);
         } catch (err) {
-            notifyDashboard(err.response?.data?.message || 'Failed to update recruiter status.');
+            setAccessError(err.response?.data?.message || 'Could not update recruiter access.');
+        } finally {
+            accessLock.current = false;
+            setAccessBusy(false);
         }
     };
 
     useEffect(() => {
-        document.title = "Recruiter Dashboard - ATS";
+        document.title = `${user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN' ? 'Company admin' : 'Recruiter'} workspace — ATS`;
         if (activeTab === 'dashboard') {
             fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             if (user?.role?.replace('ROLE_', '') !== 'COMPANY_ADMIN') {
                 fetchInterviews();
             }
@@ -412,6 +430,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setIsCreating(false);
                 fetchJobs({}, 0);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             }
         } catch (err) {
             notifyDashboard(err.response?.data?.message || 'Failed to create job posting');
@@ -427,6 +447,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setEditingJob(null);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             }
         } catch (err) {
             notifyDashboard(err.response?.data?.message || 'Failed to update job posting');
@@ -462,6 +484,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 closeDeleteDialog(true);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             } else {
                 setDeleteJobError(res.data?.message || 'Failed to delete job posting. Please try again.');
             }
@@ -638,47 +662,30 @@ const Dashboard = ({ section = 'dashboard' }) => {
             {activeTab === 'dashboard' && (
                 <div>
                     {isCompanyAdmin ? (
-                        <div>
-                            <div className="page-heading">
-                                    <div>
-                                        <h1>{user?.companyName || 'Company'} administration</h1>
-                                        <p>Recruiters, job postings, and screening configuration.</p>
+                        <section className="company-workspace">
+                            <PageHeading eyebrow="Company workspace" title={user?.companyName || 'Company administration'} description="Give your team the access and tools to keep hiring moving.">
+                                <button className="btn btn-primary" onClick={() => setShowAddRecruiterModal(true)}>Add recruiter</button>
+                            </PageHeading>
+                            <div className="company-overview-grid">
+                                <section className="card team-panel">
+                                    <div className="card-header"><h2 className="card-title">Your recruiting team</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('recruiters')}>Manage access</button></div>
+                                    <div className="card-body">
+                                        {loadingRecruiters ? <p role="status">Loading team…</p> : recruitersError ? <p role="alert">{recruitersError}</p> : recruitersData.content.length ? recruitersData.content.slice(0, 4).map(member => (
+                                            <div className="team-member" key={member.id}><span className="avatar" aria-hidden="true">{member.fullName?.charAt(0).toUpperCase()}</span><div><strong>{member.fullName}</strong><p>{member.email}</p></div><span className={`badge ${member.enabled ? 'badge-success' : 'badge-warning'}`}>{member.enabled ? 'Active' : 'Disabled'}</span></div>
+                                        )) : <EmptyState title="Build your recruiting team">Add a recruiter to give them access to company postings.</EmptyState>}
                                     </div>
-                                    <button
-                                        className="btn btn-primary"
-                                        onClick={() => setShowAddRecruiterModal(true)}
-                                    >
-                                        Add recruiter
-                                    </button>
+                                </section>
+                                <aside className="company-operations glass-panel">
+                                    <span className="page-eyebrow">Recruitment operations</span>
+                                    <div className="summary-value"><span>Open job postings</span><strong>{statsError ? 'Unavailable' : loadingStats ? '—' : stats.openJobs}</strong></div>
+                                    <button className="btn btn-secondary" onClick={() => setActiveTab('jobs')}>Manage company jobs</button>
+                                    <div className="settings-entry"><h2>Screening configuration</h2><p>Choose the provider and review your screening instructions.</p><button className="btn btn-secondary" onClick={() => setActiveTab('ai-config')}>Open AI settings</button></div>
+                                </aside>
                             </div>
-
-                            <div className="dashboard-grid dashboard-grid-3">
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Recruiter team</div>
-                                        <p style={{ marginTop: '0.35rem' }}>Manage company recruiter accounts.</p>
-                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('recruiters')}>Manage recruiters</button>
-                                    </div>
-                                </div>
-
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Active Job Postings</div>
-                                        <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.35rem', color: 'var(--text-primary)' }}>
-                                            {loadingStats ? 'Loading…' : stats.openJobs || 0}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>AI screening</div>
-                                        <p style={{ marginTop: '0.35rem' }}>Set up the company screening provider.</p>
-                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('ai-config')}>Configure screening</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                            <section className="recent-roles"><div className="page-heading"><h2>Company postings</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('jobs')}>View all</button></div>
+                                {loadingJobs ? <p role="status">Loading postings…</p> : jobsError ? <p role="alert">{jobsError}</p> : jobs.length ? jobs.slice(0, 3).map(job => <div className="role-row" key={job.id}><div><h3>{job.title}</h3><p>{job.location} · {job.status}</p></div><button className="btn btn-secondary" onClick={() => setSelectedJob(job)}>View posting</button></div>) : <p>No job postings yet.</p>}
+                            </section>
+                        </section>
                     ) : (
                         <section className="recruiter-workspace">
                             <PageHeading eyebrow="Recruitment desk" title="Move the right people forward" description="Open a posting to review applicants and manage its pipeline.">
@@ -977,10 +984,10 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'ai-config' && (
-                <div className="card" style={{ maxWidth: '800px' }}>
+                <div className="card settings-panel">
                     <div className="card-header">
-                        <h3 className="card-title">AI Resume Screening Settings</h3>
-                        <p className="card-subtitle">Configure AI model parameters, custom instruction templates, and access credentials for automated resume analysis.</p>
+                        <h3 className="card-title">Resume screening</h3>
+                        <p className="card-subtitle">Provider, credentials, and review instructions.</p>
                     </div>
                     <div className="card-body" style={{ padding: '1.5rem' }}>
                         {loadingAiConfig ? (
@@ -1016,11 +1023,11 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             }}
                                             style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', width: '100%', padding: '0.625rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}
                                         >
-                                            <option value="OPENAI">OpenAI (GPT-4o, GPT-3.5)</option>
-                                            <option value="GROQ">Groq (Llama 3.3, Mixtral)</option>
-                                            <option value="CLAUDE">Anthropic Claude (Sonnet 3.5, Opus)</option>
-                                            <option value="GEMINI">Google Gemini (1.5 Pro, Flash)</option>
-                                            <option value="DEEPSEEK">DeepSeek (V3 / Coder)</option>
+                                            <option value="OPENAI">OpenAI</option>
+                                            <option value="GROQ">Groq</option>
+                                            <option value="CLAUDE">Anthropic Claude</option>
+                                            <option value="GEMINI">Google Gemini</option>
+                                            <option value="DEEPSEEK">DeepSeek</option>
                                         </select>
                                     </div>
 
@@ -1101,7 +1108,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         style={{ width: '18px', height: '18px', accentColor: 'var(--primary-color)', cursor: 'pointer' }}
                                     />
                                     <label htmlFor="enabled" className="form-label" style={{ margin: 0, fontWeight: 600, cursor: 'pointer' }}>
-                                        Enable automated AI resume screening for candidate pipeline
+                                        Enable automated resume screening
                                     </label>
                                 </div>
 
@@ -1123,15 +1130,15 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                            <h3 className="card-title">Company Recruiters</h3>
-                            <p className="card-subtitle">Manage hiring team accounts and access for your enterprise</p>
+                            <h3 className="card-title">Recruiting team</h3>
+                            <p className="card-subtitle">Manage recruiter access.</p>
                         </div>
                         <button
                             className="btn btn-primary"
                             onClick={() => setShowAddRecruiterModal(true)}
                             style={{ fontWeight: 600, fontSize: '0.9rem' }}
                         >
-                            + Add Recruiter
+                            Add recruiter
                         </button>
                     </div>
 
@@ -1141,7 +1148,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <input
                                 type="text"
                                 className="form-control"
-                                placeholder="Search recruiters by name, email, or handle..."
+                                aria-label="Search recruiters" placeholder="Search by name, email, or username"
                                 value={recruiterSearch}
                                 onChange={(e) => setRecruiterSearch(e.target.value)}
                             />
@@ -1183,7 +1190,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                 <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
                                                     <button
                                                         className={`btn btn-sm ${r.enabled ? 'btn-ghost' : 'btn-primary'}`}
-                                                        onClick={() => handleToggleRecruiterStatus(r.id, r.enabled)}
+                                                        onClick={() => { setAccessError(''); setAccessTarget(r); }}
                                                         style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
                                                     >
                                                         {r.enabled ? 'Disable' : 'Enable'}
@@ -1224,25 +1231,24 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </div>
             )}
 
+            {accessTarget && (
+                <DialogLayer label="Confirm recruiter access change" onClose={() => setAccessTarget(null)} busy={accessBusy}>
+                    <section className="confirmation-dialog">
+                        <div className="confirmation-dialog-body"><h2>{accessTarget.enabled ? 'Disable' : 'Enable'} recruiter?</h2><p>{accessTarget.enabled ? 'Remove workspace access for' : 'Restore workspace access for'} <strong>{accessTarget.fullName}</strong>?</p>{accessError && <div className="alert alert-danger" role="alert">{accessError}</div>}</div>
+                        <div className="confirmation-dialog-actions"><button className="btn btn-secondary" disabled={accessBusy} onClick={() => setAccessTarget(null)}>Cancel</button><button className={`btn ${accessTarget.enabled ? 'btn-danger' : 'btn-primary'}`} disabled={accessBusy} onClick={() => handleToggleRecruiterStatus(accessTarget.id, accessTarget.enabled)}>{accessBusy ? 'Updating…' : 'Confirm'}</button></div>
+                    </section>
+                </DialogLayer>
+            )}
+
             {/* Modal: Add Recruiter */}
             {showAddRecruiterModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    backgroundColor: 'rgba(0,0,0,0.6)',
-                    backdropFilter: 'blur(4px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000,
-                    padding: '1rem'
-                }}>
+<DialogLayer label="Add recruiter" onClose={() => setShowAddRecruiterModal(false)} busy={recruiterModalLoading}>
                     <div className="card" style={{ maxWidth: '440px', width: '100%', borderRadius: '14px', backgroundColor: 'var(--bg-primary)' }}>
                         <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <h3 className="card-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>Add New Recruiter</h3>
                             <button
                                 className="btn btn-ghost btn-sm"
-                                onClick={() => setShowAddRecruiterModal(false)}
+                                disabled={recruiterModalLoading} onClick={() => setShowAddRecruiterModal(false)}
                                 style={{ fontSize: '1.1rem', lineHeight: 1 }}
                             >
                                 ×
@@ -1325,7 +1331,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                     <button
                                         type="button"
                                         className="btn btn-secondary"
-                                        onClick={() => setShowAddRecruiterModal(false)}
+                                        disabled={recruiterModalLoading} onClick={() => setShowAddRecruiterModal(false)}
                                         style={{ flex: 1 }}
                                     >
                                         Cancel
@@ -1342,7 +1348,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             </form>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {jobToDelete && (

@@ -82,3 +82,15 @@
 .directory-link h2 { font-size: 1rem; }
 .directory-link p { margin-top: 6px; }
 @media (max-width: 980px) { .recruiter-overview-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Company admin: people first, operational settings alongside. */
+.company-overview-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+.team-member { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
+.team-member > div { flex: 1; min-width: 120px; overflow-wrap: anywhere; }
+.team-member p { font-size: 0.82rem; margin-top: 4px; }
+.company-operations { padding: 24px; display: grid; gap: 20px; }
+.settings-entry { padding-top: 20px; border-top: 1px solid var(--border-color); }
+.settings-entry h2 { font-size: 1rem; }
+.settings-entry p { margin: 8px 0 16px; }
+.settings-panel { max-width: 1000px; }
+@media (max-width: 980px) { .company-overview-grid { grid-template-columns: minmax(0, 1fr); } }
