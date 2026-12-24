@@ -1,6 +1,10 @@
+import { hasPasswordSpecialCharacter } from '../../utils/validation';
+import PageHeading from '../../components/PageHeading';
+import EmptyState from '../../components/EmptyState';
+import DialogLayer from '../../components/DialogLayer';
 import React, { useCallback, useContext, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/contexts';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 import SearchBar from '../../components/SearchBar';
@@ -14,6 +18,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const navigate = useNavigate();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
+    const [statsError, setStatsError] = useState('');
+    const [jobsError, setJobsError] = useState('');
     const notifyDashboard = (text, type = 'error') => setDashboardNotice({ text, type });
 
     const setActiveTab = (tab) => navigate(`/recruiter/${tab}`);
@@ -22,11 +28,18 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [recruitersData, setRecruitersData] = useState({ content: [], totalPages: 0, totalElements: 0, number: 0 });
     const [recruiterPage, setRecruiterPage] = useState(0);
     const [recruiterSearch, setRecruiterSearch] = useState('');
+    const recruiterSearchRef = useRef(recruiterSearch);
+    recruiterSearchRef.current = recruiterSearch;
     const [loadingRecruiters, setLoadingRecruiters] = useState(false);
     const [recruitersError, setRecruitersError] = useState('');
 
     // Add Recruiter Modal State
     const [showAddRecruiterModal, setShowAddRecruiterModal] = useState(false);
+    const recruiterSubmitLock = useRef(false);
+    const [accessTarget, setAccessTarget] = useState(null);
+    const [accessBusy, setAccessBusy] = useState(false);
+    const [accessError, setAccessError] = useState('');
+    const accessLock = useRef(false);
     const [recruiterFullName, setRecruiterFullName] = useState('');
     const [recruiterUsername, setRecruiterUsername] = useState('');
     const [recruiterEmail, setRecruiterEmail] = useState('');
@@ -153,12 +166,14 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const fetchStats = async () => {
         setLoadingStats(true);
+        setStatsError('');
         try {
             const res = await api.get('/jobs/stats');
             if (res.data && res.data.success) {
                 setStats(res.data.data);
             }
         } catch (err) {
+            setStatsError('Recruitment totals could not be loaded.');
             console.error('Error fetching stats:', err);
         } finally {
             setLoadingStats(false);
@@ -167,6 +182,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const fetchJobs = async (searchParams = {}, pageNum = 0) => {
         setLoadingJobs(true);
+        setJobsError('');
         try {
             const params = {
                 page: pageNum,
@@ -189,6 +205,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setCurrentPage(res.data.data.number);
             }
         } catch (err) {
+            setJobsError('Job postings could not be loaded. Try searching again.');
             console.error('Error fetching jobs:', err);
         } finally {
             setLoadingJobs(false);
@@ -250,12 +267,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
         }
     };
 
-    const fetchRecruiters = async (page = 0) => {
+    const fetchRecruiters = useCallback(async (page = 0) => {
         setLoadingRecruiters(true);
         setRecruitersError('');
         try {
             const res = await api.get('/company-admin/recruiters', {
-                params: { page, size: 10, search: recruiterSearch.trim() || undefined }
+                params: { page, size: 10, search: recruiterSearchRef.current.trim() || undefined }
             });
             if (res.data && res.data.success && res.data.data) {
                 setRecruitersData(res.data.data);
@@ -266,7 +283,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } finally {
             setLoadingRecruiters(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        if (activeTab !== 'recruiters') return;
+        const timer = setTimeout(() => fetchRecruiters(0), recruiterSearch ? 300 : 0);
+        return () => clearTimeout(timer);
+    }, [activeTab, recruiterSearch, fetchRecruiters]);
 
     // Live Username Verification for Recruiter Modal
     useEffect(() => {
@@ -309,6 +332,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const handleCreateRecruiter = async (e) => {
         e.preventDefault();
+        if (recruiterSubmitLock.current) return;
         setRecruiterModalError('');
         setRecruiterModalSuccess('');
 
@@ -318,7 +342,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
         }
 
         const pwd = recruiterPassword;
-        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) {
+        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !hasPasswordSpecialCharacter(pwd)) {
             setRecruiterModalError('Initial password must be at least 8 characters long and contain at least one capital letter, one number, and one special character.');
             return;
         }
@@ -328,6 +352,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             return;
         }
 
+        recruiterSubmitLock.current = true;
         setRecruiterModalLoading(true);
         try {
             const res = await api.post('/company-admin/recruiters', {
@@ -353,23 +378,34 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } catch (err) {
             setRecruiterModalError(err.response?.data?.message || 'Failed to create recruiter.');
         } finally {
+            recruiterSubmitLock.current = false;
             setRecruiterModalLoading(false);
         }
     };
 
     const handleToggleRecruiterStatus = async (recruiterId, currentEnabled) => {
+        if (accessLock.current) return;
+        accessLock.current = true;
+        setAccessBusy(true);
+        setAccessError('');
         try {
             await api.patch(`/company-admin/recruiters/${recruiterId}/status?enabled=${!currentEnabled}`);
             fetchRecruiters(recruiterPage);
+            setAccessTarget(null);
         } catch (err) {
-            notifyDashboard(err.response?.data?.message || 'Failed to update recruiter status.');
+            setAccessError(err.response?.data?.message || 'Could not update recruiter access.');
+        } finally {
+            accessLock.current = false;
+            setAccessBusy(false);
         }
     };
 
     useEffect(() => {
-        document.title = "Recruiter Dashboard - ATS";
+        document.title = `${user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN' ? 'Company admin' : 'Recruiter'} workspace — ATS`;
         if (activeTab === 'dashboard') {
             fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             if (user?.role?.replace('ROLE_', '') !== 'COMPANY_ADMIN') {
                 fetchInterviews();
             }
@@ -381,10 +417,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
             fetchInterviews();
         } else if (activeTab === 'ai-config') {
             fetchAiConfig();
-        } else if (activeTab === 'recruiters') {
-            fetchRecruiters(0);
         }
-    }, [activeTab, user]);
+    }, [activeTab, user, fetchRecruiters]);
 
     const handleSearch = (filters) => {
         setSearchFilters(filters);
@@ -403,6 +437,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setIsCreating(false);
                 fetchJobs({}, 0);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             }
         } catch (err) {
             notifyDashboard(err.response?.data?.message || 'Failed to create job posting');
@@ -418,6 +454,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 setEditingJob(null);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             }
         } catch (err) {
             notifyDashboard(err.response?.data?.message || 'Failed to update job posting');
@@ -453,6 +491,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 closeDeleteDialog(true);
                 fetchJobs(searchFilters, currentPage);
                 fetchStats();
+            fetchJobs({}, 0);
+            if (user?.role?.replace('ROLE_', '') === 'COMPANY_ADMIN') fetchRecruiters(0);
             } else {
                 setDeleteJobError(res.data?.message || 'Failed to delete job posting. Please try again.');
             }
@@ -491,9 +531,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const roleTitle = isCompanyAdmin ? 'Company Admin' : isSuperAdmin ? 'Super Admin' : 'Recruiter';
 
     const navigationItems = isCompanyAdmin ? [
-        { 
-            id: 'dashboard', 
-            label: 'Dashboard', 
+        {
+            id: 'dashboard',
+            label: 'Dashboard',
             path: '/recruiter/dashboard',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -504,9 +544,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'recruiters', 
-            label: 'Recruiters', 
+        {
+            id: 'recruiters',
+            label: 'Recruiters',
             path: '/recruiter/recruiters',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -517,9 +557,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'jobs', 
-            label: 'Company Jobs', 
+        {
+            id: 'jobs',
+            label: 'Company Jobs',
             path: '/recruiter/jobs',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -539,9 +579,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'profile', 
-            label: 'Profile', 
+        {
+            id: 'profile',
+            label: 'Profile',
             path: '/recruiter/profile',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -551,9 +591,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )
         }
     ] : [
-        { 
-            id: 'dashboard', 
-            label: 'Dashboard', 
+        {
+            id: 'dashboard',
+            label: 'Dashboard',
             path: '/recruiter/dashboard',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -564,9 +604,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'jobs', 
-            label: 'Jobs', 
+        {
+            id: 'jobs',
+            label: 'Jobs',
             path: '/recruiter/jobs',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -575,9 +615,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'candidates', 
-            label: 'Candidates', 
+        {
+            id: 'candidates',
+            label: 'Candidates',
             path: '/recruiter/candidates',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -601,9 +641,9 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </svg>
             )
         },
-        { 
-            id: 'profile', 
-            label: 'Profile', 
+        {
+            id: 'profile',
+            label: 'Profile',
             path: '/recruiter/profile',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -629,112 +669,61 @@ const Dashboard = ({ section = 'dashboard' }) => {
             {activeTab === 'dashboard' && (
                 <div>
                     {isCompanyAdmin ? (
-                        <div>
-                            <div className="page-heading">
-                                    <div>
-                                        <h1>{user?.companyName || 'Company'} administration</h1>
-                                        <p>Recruiters, job postings, and screening configuration.</p>
+                        <section className="company-workspace">
+                            <PageHeading eyebrow="Company workspace" title={user?.companyName || 'Company administration'} description="Give your team the access and tools to keep hiring moving.">
+                                <button className="btn btn-primary" onClick={() => setShowAddRecruiterModal(true)}>Add recruiter</button>
+                            </PageHeading>
+                            <div className="company-overview-grid">
+                                <section className="card team-panel">
+                                    <div className="card-header"><h2 className="card-title">Your recruiting team</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('recruiters')}>Manage access</button></div>
+                                    <div className="card-body">
+                                        {loadingRecruiters ? <p role="status">Loading team…</p> : recruitersError ? <p role="alert">{recruitersError}</p> : recruitersData.content.length ? recruitersData.content.slice(0, 4).map(member => (
+                                            <div className="team-member" key={member.id}><span className="avatar" aria-hidden="true">{member.fullName?.charAt(0).toUpperCase()}</span><div><strong>{member.fullName}</strong><p>{member.email}</p></div><span className={`badge ${member.enabled ? 'badge-success' : 'badge-warning'}`}>{member.enabled ? 'Active' : 'Disabled'}</span></div>
+                                        )) : <EmptyState title="Build your recruiting team">Add a recruiter to give them access to company postings.</EmptyState>}
                                     </div>
-                                    <button
-                                        className="btn btn-primary"
-                                        onClick={() => setShowAddRecruiterModal(true)}
-                                    >
-                                        Add recruiter
-                                    </button>
+                                </section>
+                                <aside className="company-operations glass-panel">
+                                    <span className="page-eyebrow">Recruitment operations</span>
+                                    <div className="summary-value"><span>Open job postings</span><strong>{statsError ? 'Unavailable' : loadingStats ? '—' : stats.openJobs}</strong></div>
+                                    <button className="btn btn-secondary" onClick={() => setActiveTab('jobs')}>Manage company jobs</button>
+                                    <div className="settings-entry"><h2>Screening configuration</h2><p>Choose the provider and review your screening instructions.</p><button className="btn btn-secondary" onClick={() => setActiveTab('ai-config')}>Open AI settings</button></div>
+                                </aside>
                             </div>
-
-                            <div className="dashboard-grid dashboard-grid-3">
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Recruiter team</div>
-                                        <p style={{ marginTop: '0.35rem' }}>Manage company recruiter accounts.</p>
-                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('recruiters')}>Manage recruiters</button>
-                                    </div>
-                                </div>
-
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Active Job Postings</div>
-                                        <div style={{ fontSize: '2rem', fontWeight: 800, marginTop: '0.35rem', color: 'var(--text-primary)' }}>
-                                            {loadingStats ? 'Loading…' : stats.openJobs || 0}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="card">
-                                    <div className="card-body" style={{ padding: '1.5rem' }}>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>AI screening</div>
-                                        <p style={{ marginTop: '0.35rem' }}>Set up the company screening provider.</p>
-                                        <button className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }} onClick={() => setActiveTab('ai-config')}>Configure screening</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                            <section className="recent-roles"><div className="page-heading"><h2>Company postings</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('jobs')}>View all</button></div>
+                                {loadingJobs ? <p role="status">Loading postings…</p> : jobsError ? <p role="alert">{jobsError}</p> : jobs.length ? jobs.slice(0, 3).map(job => <div className="role-row" key={job.id}><div><h3>{job.title}</h3><p>{job.location} · {job.status}</p></div><button className="btn btn-secondary" onClick={() => setSelectedJob(job)}>View posting</button></div>) : <p>No job postings yet.</p>}
+                            </section>
+                        </section>
                     ) : (
-                        <div>
-                            <div className="page-heading">
-                                <div>
-                                    <h1>Recruiter dashboard</h1>
-                                    <p>Job postings and scheduled interviews.</p>
-                                </div>
+                        <section className="recruiter-workspace">
+                            <PageHeading eyebrow="Recruitment desk" title="Move the right people forward" description="Open a posting to review applicants and manage its pipeline.">
                                 <button className="btn btn-primary" onClick={() => setActiveTab('jobs')}>Manage jobs</button>
+                            </PageHeading>
+                            <div className="recruiter-summary glass-panel">
+                                {statsError ? <p role="alert">{statsError}</p> : [['totalJobs', 'Job postings'], ['openJobs', 'Open for applications'], ['closedJobs', 'Closed postings']].map(([key, label]) => (
+                                    <div className="summary-value" key={key}><span>{label}</span><strong>{loadingStats ? '—' : stats[key]}</strong></div>
+                                ))}
                             </div>
-
-                            {/* Job Stats Cards */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginTop: '1.5rem' }}>
-                                <div className="card" style={{ borderTop: '4px solid var(--primary-color)' }}>
-                                    <div className="card-body" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                                        <h2 style={{ fontSize: '2.5rem', color: 'var(--primary-color)', fontWeight: 800 }}>
-                                            {loadingStats ? '...' : stats.totalJobs}
-                                        </h2>
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginTop: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Jobs</p>
+                            <div className="recruiter-overview-grid">
+                                <section className="card">
+                                    <div className="card-header"><h2 className="card-title">Posting worklist</h2><button className="btn btn-ghost btn-sm" onClick={() => setActiveTab('jobs')}>All jobs</button></div>
+                                    <div className="card-body">
+                                        {loadingJobs ? <p role="status">Loading postings…</p> : jobsError ? <p role="alert">{jobsError}</p> : jobs.length ? jobs.slice(0, 4).map(job => (
+                                            <div className="role-row" key={job.id}><div><h3>{job.title}</h3><p>{job.location} · {job.status === 'OPEN' ? 'Open' : 'Closed'}{job.applicantCount != null ? ` · ${job.applicantCount} applicants` : ''}</p></div><button className="btn btn-secondary btn-sm" onClick={() => setSelectedJob(job)}>Review posting</button></div>
+                                        )) : <EmptyState title="No job postings yet" action={<button className="btn btn-primary" onClick={() => setActiveTab('jobs')}>Open job postings</button>}>Publish a role to start receiving applications.</EmptyState>}
                                     </div>
-                                </div>
-                                <div className="card" style={{ borderTop: '4px solid var(--success-color)' }}>
-                                    <div className="card-body" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                                        <h2 style={{ fontSize: '2.5rem', color: 'var(--success-color)', fontWeight: 800 }}>
-                                            {loadingStats ? '...' : stats.openJobs}
-                                        </h2>
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginTop: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open Jobs</p>
-                                    </div>
-                                </div>
-                                <div className="card" style={{ borderTop: '4px solid var(--danger-color)' }}>
-                                    <div className="card-body" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                                        <h2 style={{ fontSize: '2.5rem', color: 'var(--danger-color)', fontWeight: 800 }}>
-                                            {loadingStats ? '...' : stats.closedJobs}
-                                        </h2>
-                                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginTop: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed Jobs</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="dashboard-grid dashboard-grid-2-1">
-                                <div className="card">
-                                    <div className="card-header">
-                                        <h3 className="card-title">Next interviews</h3>
-                                    </div>
-                                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                </section>
+                                <section className="card agenda-panel">
+                                    <div className="card-header"><h2 className="card-title">Interview agenda</h2></div>
+                                    <div className="card-body">
                                         {loadingInterviews ? <p role="status">Loading interviews…</p> : interviewsError ? <p role="alert">{interviewsError}</p> : interviews.filter(item => item.status === 'SCHEDULED').length ? interviews.filter(item => item.status === 'SCHEDULED').slice(0, 3).map(item => (
-                                            <div className="dashboard-list-row" key={item.id}>
-                                                <div><strong>{item.candidateFullName || item.jobTitle}</strong><span>{item.jobTitle} · {new Date(item.scheduledDateTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
-                                            </div>
+                                            <div className="agenda-item" key={item.id}><time className="agenda-date" dateTime={item.scheduledDateTime}><strong>{new Date(item.scheduledDateTime).getDate()}</strong><span>{new Date(item.scheduledDateTime).toLocaleString(undefined, { month: 'short' })}</span></time><div><h3>{item.candidateFullName || item.jobTitle}</h3><p>{item.jobTitle}</p><p>{new Date(item.scheduledDateTime).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</p></div></div>
                                         )) : <p>No scheduled interviews.</p>}
-                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('interviews')}>View interviews</button>
+                                        <button className="btn btn-ghost btn-sm agenda-action" onClick={() => setActiveTab('interviews')}>Full schedule</button>
                                     </div>
-                                </div>
-
-                                <div className="card">
-                                    <div className="card-header">
-                                        <h3 className="card-title">Recruitment work</h3>
-                                    </div>
-                                    <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.9rem' }}>
-                                        <p>Review applicants from a job posting, update application status, and schedule interviews.</p>
-                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('jobs')}>Review job applicants</button>
-                                        <button className="btn btn-secondary btn-sm align-start" onClick={() => setActiveTab('candidates')}>Open candidate directory</button>
-                                    </div>
-                                </div>
+                                </section>
                             </div>
-                        </div>
+                            <div className="directory-link"><div><h2>Candidate directory</h2><p>Find profiles and resumes for your review.</p></div><button className="btn btn-secondary" onClick={() => setActiveTab('candidates')}>Browse candidates</button></div>
+                        </section>
                     )}
                 </div>
             )}
@@ -743,17 +732,15 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div>
                     {!isCreating && !isEditing && (
                         <>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                                <div>
-                                    <h2 style={{ fontWeight: 700 }}>Job Postings</h2>
-                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Manage and edit your company job postings.</p>
-                                </div>
+                            <PageHeading title="Job postings" description="Manage roles and review their applicants.">
+
                                 <button className="btn btn-primary btn-sm" onClick={() => setIsCreating(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                    <span>✚ Create Job</span>
+                                    <span>Create job</span>
                                 </button>
-                            </div>
+                            </PageHeading>
 
                             <SearchBar onSearch={handleSearch} showStatusFilter={true} />
+                            {jobsError && <div className="alert alert-danger" role="alert">{jobsError}</div>}
 
                             {loadingJobs ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
@@ -766,17 +753,17 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 </div>
                             ) : (
                                 <>
-                                    <JobList 
-                                        jobs={jobs} 
-                                        onView={setSelectedJob} 
-                                        onEdit={startEdit} 
-                                        onDelete={handleDelete} 
-                                        showActions={true} 
+                                    <JobList
+                                        jobs={jobs}
+                                        onView={setSelectedJob}
+                                        onEdit={startEdit}
+                                        onDelete={handleDelete}
+                                        showActions={true}
                                     />
-                                    <Pagination 
-                                        currentPage={currentPage} 
-                                        totalPages={totalPages} 
-                                        onPageChange={handlePageChange} 
+                                    <Pagination
+                                        currentPage={currentPage}
+                                        totalPages={totalPages}
+                                        onPageChange={handlePageChange}
                                     />
                                 </>
                             )}
@@ -784,19 +771,19 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     )}
 
                     {isCreating && (
-                        <JobForm 
-                            titleText="Create Job Posting" 
-                            onSubmit={handleCreateSubmit} 
-                            onCancel={() => setIsCreating(false)} 
+                        <JobForm
+                            titleText="Create Job Posting"
+                            onSubmit={handleCreateSubmit}
+                            onCancel={() => setIsCreating(false)}
                         />
                     )}
 
                     {isEditing && (
-                        <JobForm 
-                            titleText="Edit Job Posting" 
-                            initialData={editingJob} 
-                            onSubmit={handleEditSubmit} 
-                            onCancel={() => { setIsEditing(false); setEditingJob(null); }} 
+                        <JobForm
+                            titleText="Edit Job Posting"
+                            initialData={editingJob}
+                            onSubmit={handleEditSubmit}
+                            onCancel={() => { setIsEditing(false); setEditingJob(null); }}
                         />
                     )}
                 </div>
@@ -809,7 +796,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                     <div className="card-header">
                         <h3 className="card-title">Candidate Directory</h3>
                     </div>
-                    
+
                     {loadingCandidates ? (
                         <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             <div className="skeleton" style={{ height: '32px' }}></div>
@@ -854,7 +841,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             </td>
                                             <td style={{ padding: '1rem', textAlign: 'right' }}>
                                                 {candidate.resumeUrl ? (
-                                                    <button 
+                                                    <button
                                                         onClick={() => handleViewResume(candidate.resumeUrl)}
                                                         className="btn btn-secondary btn-sm"
                                                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
@@ -1004,10 +991,10 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )}
 
             {activeTab === 'ai-config' && (
-                <div className="card" style={{ maxWidth: '800px' }}>
+                <div className="card settings-panel">
                     <div className="card-header">
-                        <h3 className="card-title">AI Resume Screening Settings</h3>
-                        <p className="card-subtitle">Configure AI model parameters, custom instruction templates, and access credentials for automated resume analysis.</p>
+                        <h3 className="card-title">Resume screening</h3>
+                        <p className="card-subtitle">Provider, credentials, and review instructions.</p>
                     </div>
                     <div className="card-body" style={{ padding: '1.5rem' }}>
                         {loadingAiConfig ? (
@@ -1043,11 +1030,11 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             }}
                                             style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', width: '100%', padding: '0.625rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}
                                         >
-                                            <option value="OPENAI">OpenAI (GPT-4o, GPT-3.5)</option>
-                                            <option value="GROQ">Groq (Llama 3.3, Mixtral)</option>
-                                            <option value="CLAUDE">Anthropic Claude (Sonnet 3.5, Opus)</option>
-                                            <option value="GEMINI">Google Gemini (1.5 Pro, Flash)</option>
-                                            <option value="DEEPSEEK">DeepSeek (V3 / Coder)</option>
+                                            <option value="OPENAI">OpenAI</option>
+                                            <option value="GROQ">Groq</option>
+                                            <option value="CLAUDE">Anthropic Claude</option>
+                                            <option value="GEMINI">Google Gemini</option>
+                                            <option value="DEEPSEEK">DeepSeek</option>
                                         </select>
                                     </div>
 
@@ -1128,7 +1115,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         style={{ width: '18px', height: '18px', accentColor: 'var(--primary-color)', cursor: 'pointer' }}
                                     />
                                     <label htmlFor="enabled" className="form-label" style={{ margin: 0, fontWeight: 600, cursor: 'pointer' }}>
-                                        Enable automated AI resume screening for candidate pipeline
+                                        Enable automated resume screening
                                     </label>
                                 </div>
 
@@ -1150,15 +1137,15 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 <div className="card">
                     <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                            <h3 className="card-title">Company Recruiters</h3>
-                            <p className="card-subtitle">Manage hiring team accounts and access for your enterprise</p>
+                            <h3 className="card-title">Recruiting team</h3>
+                            <p className="card-subtitle">Manage recruiter access.</p>
                         </div>
                         <button
                             className="btn btn-primary"
                             onClick={() => setShowAddRecruiterModal(true)}
                             style={{ fontWeight: 600, fontSize: '0.9rem' }}
                         >
-                            + Add Recruiter
+                            Add recruiter
                         </button>
                     </div>
 
@@ -1168,7 +1155,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <input
                                 type="text"
                                 className="form-control"
-                                placeholder="Search recruiters by name, email, or handle..."
+                                aria-label="Search recruiters" placeholder="Search by name, email, or username"
                                 value={recruiterSearch}
                                 onChange={(e) => setRecruiterSearch(e.target.value)}
                             />
@@ -1210,7 +1197,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                 <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
                                                     <button
                                                         className={`btn btn-sm ${r.enabled ? 'btn-ghost' : 'btn-primary'}`}
-                                                        onClick={() => handleToggleRecruiterStatus(r.id, r.enabled)}
+                                                        onClick={() => { setAccessError(''); setAccessTarget(r); }}
                                                         style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
                                                     >
                                                         {r.enabled ? 'Disable' : 'Enable'}
@@ -1251,25 +1238,24 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </div>
             )}
 
+            {accessTarget && (
+                <DialogLayer label="Confirm recruiter access change" onClose={() => setAccessTarget(null)} busy={accessBusy}>
+                    <section className="confirmation-dialog">
+                        <div className="confirmation-dialog-body"><h2>{accessTarget.enabled ? 'Disable' : 'Enable'} recruiter?</h2><p>{accessTarget.enabled ? 'Remove workspace access for' : 'Restore workspace access for'} <strong>{accessTarget.fullName}</strong>?</p>{accessError && <div className="alert alert-danger" role="alert">{accessError}</div>}</div>
+                        <div className="confirmation-dialog-actions"><button className="btn btn-secondary" disabled={accessBusy} onClick={() => setAccessTarget(null)}>Cancel</button><button className={`btn ${accessTarget.enabled ? 'btn-danger' : 'btn-primary'}`} disabled={accessBusy} onClick={() => handleToggleRecruiterStatus(accessTarget.id, accessTarget.enabled)}>{accessBusy ? 'Updating…' : 'Confirm'}</button></div>
+                    </section>
+                </DialogLayer>
+            )}
+
             {/* Modal: Add Recruiter */}
             {showAddRecruiterModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    backgroundColor: 'rgba(0,0,0,0.6)',
-                    backdropFilter: 'blur(4px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000,
-                    padding: '1rem'
-                }}>
+<DialogLayer label="Add recruiter" onClose={() => setShowAddRecruiterModal(false)} busy={recruiterModalLoading}>
                     <div className="card" style={{ maxWidth: '440px', width: '100%', borderRadius: '14px', backgroundColor: 'var(--bg-primary)' }}>
                         <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <h3 className="card-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>Add New Recruiter</h3>
                             <button
                                 className="btn btn-ghost btn-sm"
-                                onClick={() => setShowAddRecruiterModal(false)}
+                                disabled={recruiterModalLoading} onClick={() => setShowAddRecruiterModal(false)}
                                 style={{ fontSize: '1.1rem', lineHeight: 1 }}
                             >
                                 ×
@@ -1352,7 +1338,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                     <button
                                         type="button"
                                         className="btn btn-secondary"
-                                        onClick={() => setShowAddRecruiterModal(false)}
+                                        disabled={recruiterModalLoading} onClick={() => setShowAddRecruiterModal(false)}
                                         style={{ flex: 1 }}
                                     >
                                         Cancel
@@ -1369,20 +1355,15 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             </form>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {jobToDelete && (
-                <div
-                    className={`modal-backdrop ${closingDeleteDialog ? 'is-closing' : ''}`}
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) closeDeleteDialog();
-                    }}
-                >
+                <DialogLayer label="Delete job posting" onClose={closeDeleteDialog} busy={deletingJob} className={closingDeleteDialog ? 'is-closing' : ''}>
                     <section
                         className={`confirmation-dialog ${closingDeleteDialog ? 'is-closing' : ''}`}
-                        role="alertdialog"
-                        aria-modal="true"
+
+
                         aria-labelledby="delete-job-title"
                         aria-describedby="delete-job-description"
                     >
@@ -1414,7 +1395,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             </button>
                         </div>
                     </section>
-                </div>
+                </DialogLayer>
             )}
 
             {/* View Details Modal Overlay */}
@@ -1431,7 +1412,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const closeButtonRef = React.useRef(null);
     const closeTimerRef = React.useRef(null);
     const [isClosing, setIsClosing] = React.useState(false);
-    
+
     const [modalTab, setModalTab] = React.useState('details');
 
     const handleClose = React.useCallback(() => {
@@ -1446,7 +1427,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     React.useEffect(() => () => {
         if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     }, []);
-    
+
     // AI Resume Screening States
     const [screeningAppId, setScreeningAppId] = React.useState(null);
     const [selectedScreeningReport, setSelectedScreeningReport] = React.useState(null);
@@ -1486,13 +1467,13 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const getRecommendationBadgeStyle = (rec) => {
         switch (rec) {
             case 'HIGHLY_RECOMMENDED':
-                return { backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
+                return { backgroundColor: 'rgba(16, 185, 129, 0.15)', color: 'var(--success-color)', border: '1px solid rgba(16, 185, 129, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
             case 'RECOMMENDED':
-                return { backgroundColor: 'rgba(79, 70, 229, 0.15)', color: '#4f46e5', border: '1px solid rgba(79, 70, 229, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
+                return { backgroundColor: 'rgba(79, 70, 229, 0.15)', color: 'var(--primary-color)', border: '1px solid rgba(79, 70, 229, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
             case 'NEEDS_MANUAL_REVIEW':
-                return { backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
+                return { backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'var(--warning-color)', border: '1px solid rgba(245, 158, 11, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
             case 'LOW_MATCH':
-                return { backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
+                return { backgroundColor: 'rgba(239, 68, 68, 0.15)', color: 'var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.3)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' };
             default:
                 return { backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.75rem' };
         }
@@ -1505,13 +1486,13 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     const [appCurrentPage, setAppCurrentPage] = React.useState(0);
     const [search, setSearch] = React.useState('');
     const [statusFilter, setStatusFilter] = React.useState('ALL');
-    
+
     // Update status states
     const [updatingApp, setUpdatingApp] = React.useState(null);
     const [newStatus, setNewStatus] = React.useState('');
     const [notes, setNotes] = React.useState('');
     const [isSavingStatus, setIsSavingStatus] = React.useState(false);
-    
+
     // Timeline states
     const [timelineApp, setTimelineApp] = React.useState(null);
     const [timelineHistory, setTimelineHistory] = React.useState([]);
@@ -1647,7 +1628,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             case 'CANCELLED':
                 return { backgroundColor: 'var(--danger-light)', color: 'var(--danger-color)' };
             default:
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
         }
     };
 
@@ -1893,19 +1874,19 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             case 'UNDER_REVIEW':
                 return { backgroundColor: 'var(--status-review)', color: '#ffffff' };
             case 'SHORTLISTED':
-                return { backgroundColor: 'var(--info-color)', color: '#ffffff' };
+                return { backgroundColor: 'var(--info-solid)', color: '#ffffff' };
             case 'INTERVIEW_SCHEDULED':
                 return { backgroundColor: 'var(--status-interview)', color: '#ffffff' };
             case 'INTERVIEWED':
-                return { backgroundColor: 'var(--primary-color)', color: '#ffffff' };
+                return { backgroundColor: 'var(--action-bg)', color: '#ffffff' };
             case 'OFFERED':
                 return { backgroundColor: 'var(--status-offered)', color: '#ffffff' };
             case 'REJECTED':
                 return { backgroundColor: 'var(--status-rejected)', color: '#ffffff' };
             case 'WITHDRAWN':
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
             default:
-                return { backgroundColor: 'var(--text-muted)', color: '#ffffff' };
+                return { backgroundColor: 'var(--status-applied)', color: '#ffffff' };
         }
     };
 
@@ -1914,6 +1895,8 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             fetchApplicants(0, search, statusFilter);
             fetchInterviewers();
         }
+        // Applicant filters are applied explicitly, not while the user is typing.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modalTab]);
 
     React.useEffect(() => {
@@ -1927,64 +1910,6 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     }, [selectedApp]);
 
     React.useEffect(() => {
-        if (closeButtonRef.current) {
-            closeButtonRef.current.focus();
-        }
-
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape') {
-                if (cancellingInterviewId) {
-                    setCancellingInterviewId(null);
-                } else if (selectedApp) {
-                    setSelectedApp(null);
-                } else if (updatingApp) {
-                    if (!isSavingStatus) {
-                        setUpdatingApp(null);
-                    }
-                } else if (timelineApp) {
-                    setTimelineApp(null);
-                } else {
-                    handleClose();
-                }
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-
-        const handleKeyDownTrap = (e) => {
-            if (e.key === 'Tab') {
-                const activeContainer = selectedApp ? dialogRef.current : (updatingApp ? subDialogRef.current : dialogRef.current);
-                if (!activeContainer) return;
-                
-                const focusableElements = activeContainer.querySelectorAll(
-                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-                );
-                if (focusableElements.length === 0) return;
-                const firstElement = focusableElements[0];
-                const lastElement = focusableElements[focusableElements.length - 1];
-
-                if (e.shiftKey) {
-                    if (document.activeElement === firstElement) {
-                        lastElement.focus();
-                        e.preventDefault();
-                    }
-                } else {
-                    if (document.activeElement === lastElement) {
-                        firstElement.focus();
-                        e.preventDefault();
-                    }
-                }
-            }
-        };
-        
-        window.addEventListener('keydown', handleKeyDownTrap);
-
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('keydown', handleKeyDownTrap);
-        };
-    }, [handleClose, updatingApp, timelineApp, isSavingStatus]);
-
-    React.useEffect(() => {
         if (updatingApp && subDialogRef.current) {
             const firstInput = subDialogRef.current.querySelector('button, select, textarea, input');
             if (firstInput) {
@@ -1994,12 +1919,12 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
     }, [updatingApp]);
 
     return (
-        <div className={`modal-backdrop ${isClosing ? 'is-closing' : ''}`} onClick={(e) => e.target === e.currentTarget && handleClose()}>
-            <div 
+        <DialogLayer label="Job details and applicants" onClose={handleClose} className={isClosing ? 'is-closing' : ''}>
+            <div
                 ref={dialogRef}
                 className={`modal-content ${isClosing ? 'is-closing' : ''}`}
-                role="dialog" 
-                aria-modal="true" 
+
+
                 aria-labelledby="modal-title"
                 style={{ borderTop: '4px solid var(--success-color)', maxWidth: '800px', width: '95%' }}
             >
@@ -2009,10 +1934,10 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             <h3 id="modal-title" className="card-title" style={{ fontSize: '1.25rem' }}>{job.title}</h3>
                             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.15rem' }}>{job.company} — {job.location}</p>
                         </div>
-                        <button 
+                        <button
                             ref={closeButtonRef}
-                            className="btn btn-ghost btn-sm" 
-                            style={{ padding: 0, width: '28px', height: '28px' }} 
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: 0, width: '28px', height: '28px' }}
                             onClick={handleClose}
                             aria-label="Close details"
                         >
@@ -2022,14 +1947,14 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
 
                     {/* Tab Navigation */}
                     <div className="tabs" style={{ marginBottom: 0, marginTop: '0.5rem', display: 'flex', gap: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-                        <button 
+                        <button
                             className={`tab-item ${modalTab === 'details' ? 'active' : ''}`}
                             onClick={() => setModalTab('details')}
                             style={{ paddingBottom: '0.5rem' }}
                         >
                             Job Details
                         </button>
-                        <button 
+                        <button
                             className={`tab-item ${modalTab === 'applicants' ? 'active' : ''}`}
                             onClick={() => setModalTab('applicants')}
                             style={{ paddingBottom: '0.5rem' }}
@@ -2068,9 +1993,9 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             {/* Filters & Search for Applicants */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
                                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                                    <input 
-                                        type="text" 
-                                        className="form-control" 
+                                    <input
+                                        type="text"
+                                        className="form-control"
                                         placeholder="Search by candidate name..."
                                         style={{ flex: 1, minWidth: '180px', height: '34px', fontSize: '0.85rem' }}
                                         value={search}
@@ -2121,11 +2046,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                 }}
                                             >
                                                 {opt.value !== 'ALL' && (
-                                                    <span style={{ 
-                                                        width: '6px', 
-                                                        height: '6px', 
-                                                        borderRadius: '50%', 
-                                                        backgroundColor: opt.color, 
+                                                    <span style={{
+                                                        width: '6px',
+                                                        height: '6px',
+                                                        borderRadius: '50%',
+                                                        backgroundColor: opt.color,
                                                         marginRight: '6px',
                                                         display: 'inline-block'
                                                     }} />
@@ -2164,7 +2089,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                             {applicants.map(app => (
                                                 <tr key={app.id}>
                                                     <td style={{ fontWeight: '600' }}>
-                                                        <button 
+                                                        <button
                                                             className="btn btn-link btn-sm"
                                                             style={{ padding: 0, height: 'auto', minWidth: 'auto', fontWeight: '600', color: 'var(--primary-color)', textAlign: 'left' }}
                                                             onClick={() => {
@@ -2177,7 +2102,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                     </td>
                                                     <td>
                                                         {app.resumeUrl ? (
-                                                            <button 
+                                                            <button
                                                                 className="btn btn-secondary btn-sm"
                                                                 style={{ padding: '0.2rem 0.5rem', height: '26px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
                                                                 onClick={() => handleViewResume(app.resumeUrl)}
@@ -2204,8 +2129,8 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             <span style={{ color: 'var(--primary-color)', fontSize: '0.75rem', fontWeight: 600 }}>Screening...</span>
                                                         ) : app.aiOverallScore !== null && app.aiOverallScore !== undefined ? (
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                                                <span 
-                                                                    className="badge" 
+                                                                <span
+                                                                    className="badge"
                                                                     style={getRecommendationBadgeStyle(app.aiRecommendation)}
                                                                     onClick={() => handleViewAiReport(app.id)}
                                                                     title="Click to view AI report"
@@ -2215,12 +2140,12 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                 <strong style={{ color: 'var(--text-primary)', fontSize: '0.85rem' }}>{app.aiOverallScore}%</strong>
                                                             </div>
                                                         ) : app.resumeUrl ? (
-                                                            <button 
+                                                            <button
                                                                 className="btn btn-outline btn-sm"
                                                                 style={{ padding: '0.15rem 0.4rem', height: '24px', fontSize: '0.7rem', color: 'var(--primary-color)', borderColor: 'var(--primary-color)' }}
                                                                 onClick={() => handleRunAiScreen(app.id)}
                                                             >
-                                                                ⚡ Screen
+                                                                Screen
                                                             </button>
                                                         ) : (
                                                             <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>No Resume</span>
@@ -2228,7 +2153,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                     </td>
                                                     <td style={{ textAlign: 'right' }}>
                                                         <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
-                                                            <button 
+                                                            <button
                                                                 className="btn btn-primary btn-sm"
                                                                 style={{ padding: '0.2rem 0.5rem', height: '26px', fontSize: '0.75rem' }}
                                                                 onClick={() => {
@@ -2238,7 +2163,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             >
                                                                 Manage
                                                             </button>
-                                                            <button 
+                                                            <button
                                                                 className="btn btn-outline btn-sm"
                                                                 style={{ padding: '0.2rem 0.5rem', height: '26px', fontSize: '0.75rem' }}
                                                                 onClick={() => {
@@ -2249,7 +2174,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             >
                                                                 Status
                                                             </button>
-                                                            <button 
+                                                            <button
                                                                 className="btn btn-outline btn-sm"
                                                                 style={{ padding: '0.2rem 0.5rem', height: '26px', fontSize: '0.75rem' }}
                                                                 onClick={() => fetchTimeline(app)}
@@ -2264,7 +2189,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     </table>
                                     {appTotalPages > 1 && (
                                         <div style={{ marginTop: '1rem' }}>
-                                            <Pagination 
+                                            <Pagination
                                                 currentPage={appCurrentPage}
                                                 totalPages={appTotalPages}
                                                 onPageChange={(page) => fetchApplicants(page, search, statusFilter)}
@@ -2283,16 +2208,12 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
 
             {/* Nested Status Update Sub-Modal Overlay */}
             {updatingApp && (
-                <div 
-                    className="modal-backdrop" 
-                    style={{ zIndex: 1100 }} 
-                    onClick={(e) => e.target === e.currentTarget && !isSavingStatus && setUpdatingApp(null)}
-                >
-                    <div 
-                        ref={subDialogRef} 
-                        className="modal-content" 
-                        role="dialog"
-                        aria-modal="true"
+                <DialogLayer label="Update application status" onClose={() => setUpdatingApp(null)} busy={isSavingStatus} style={{ zIndex: 1100 }}>
+                    <div
+                        ref={subDialogRef}
+                        className="modal-content"
+
+
                         aria-labelledby="submodal-title"
                         style={{ borderTop: '4px solid var(--primary-color)', maxWidth: '460px' }}
                     >
@@ -2304,13 +2225,13 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                         100% { transform: rotate(360deg); }
                                     }
                                 `}</style>
-                                <div style={{ 
-                                    width: '42px', 
-                                    height: '42px', 
-                                    border: '4px solid var(--border-color)', 
-                                    borderTop: '4px solid var(--primary-color)', 
-                                    borderRadius: '50%', 
-                                    animation: 'spin 1s linear infinite' 
+                                <div style={{
+                                    width: '42px',
+                                    height: '42px',
+                                    border: '4px solid var(--border-color)',
+                                    borderTop: '4px solid var(--primary-color)',
+                                    borderRadius: '50%',
+                                    animation: 'spin 1s linear infinite'
                                 }}></div>
                                 <h4 style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}>Updating Application Status</h4>
                                 <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Please wait while we notify the candidate...</p>
@@ -2327,11 +2248,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     </p>
                                     <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label" style={{ marginBottom: '0.5rem', display: 'block', fontWeight: 600 }}>Select New Status</label>
-                                        <div style={{ 
-                                            display: 'grid', 
-                                            gridTemplateColumns: 'repeat(2, 1fr)', 
-                                            gap: '0.5rem', 
-                                            marginTop: '0.25rem' 
+                                        <div style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: 'repeat(2, 1fr)',
+                                            gap: '0.5rem',
+                                            marginTop: '0.25rem'
                                         }}>
                                             {[
                                                 { value: 'APPLIED', label: 'Applied', color: 'var(--status-applied)', bg: 'rgba(52, 168, 83, 0.08)' },
@@ -2355,7 +2276,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                 };
                                                 const currentStatusVal = updatingApp.status;
                                                 const isCurrentTerminal = currentStatusVal === 'REJECTED' || currentStatusVal === 'WITHDRAWN';
-                                                
+
                                                 const isSelected = newStatus === opt.value;
                                                 const isDisabled = (() => {
                                                     if (isCurrentTerminal) return true;
@@ -2390,11 +2311,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             textAlign: 'left'
                                                         }}
                                                     >
-                                                        <span style={{ 
-                                                            width: '7px', 
-                                                            height: '7px', 
-                                                            borderRadius: '50%', 
-                                                            backgroundColor: opt.color, 
+                                                        <span style={{
+                                                            width: '7px',
+                                                            height: '7px',
+                                                            borderRadius: '50%',
+                                                            backgroundColor: opt.color,
                                                             marginRight: '8px',
                                                             display: 'inline-block',
                                                             boxShadow: isSelected ? `0 0 6px ${opt.color}` : 'none'
@@ -2407,7 +2328,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     </div>
                                     <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label">Transition Notes (Optional)</label>
-                                        <textarea 
+                                        <textarea
                                             className="form-control"
                                             placeholder="Enter details or reason for this status change..."
                                             rows="3"
@@ -2424,12 +2345,12 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             </>
                         )}
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {/* Nested Application Timeline Audit History Sub-Modal Overlay */}
             {timelineApp && (
-                <div className="modal-backdrop" style={{ zIndex: 1100 }} onClick={(e) => e.target === e.currentTarget && setTimelineApp(null)}>
+                <DialogLayer label="Application history" onClose={() => setTimelineApp(null)} style={{ zIndex: 1100 }}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--info-color)', maxWidth: '500px' }}>
                         <div className="card-header" style={{ padding: '1rem 1.25rem' }}>
                             <div>
@@ -2450,28 +2371,28 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             ) : timelineHistory.length === 0 ? (
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', textAlign: 'center' }}>No audit history records available.</p>
                             ) : (
-                                <div style={{ 
-                                    display: 'flex', 
-                                    flexDirection: 'column', 
-                                    position: 'relative', 
-                                    paddingLeft: '1.25rem', 
-                                    borderLeft: '2px solid var(--border-color)', 
-                                    gap: '1.25rem', 
-                                    margin: '0.5rem' 
+                                <div style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    position: 'relative',
+                                    paddingLeft: '1.25rem',
+                                    borderLeft: '2px solid var(--border-color)',
+                                    gap: '1.25rem',
+                                    margin: '0.5rem'
                                 }}>
                                     {timelineHistory.map((item, index) => (
                                         <div key={item.id} style={{ position: 'relative' }}>
-                                            <div style={{ 
-                                                position: 'absolute', 
-                                                left: '-1.725rem', 
+                                            <div style={{
+                                                position: 'absolute',
+                                                left: '-1.725rem',
                                                 top: '3px',
-                                                width: '12px', 
-                                                height: '12px', 
-                                                borderRadius: '50%', 
-                                                backgroundColor: index === timelineHistory.length - 1 ? 'var(--primary-color)' : 'var(--border-hover)', 
+                                                width: '12px',
+                                                height: '12px',
+                                                borderRadius: '50%',
+                                                backgroundColor: index === timelineHistory.length - 1 ? 'var(--primary-color)' : 'var(--border-hover)',
                                                 border: '2px solid var(--bg-card)'
                                             }} />
-                                            
+
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                                                     <span className="badge" style={{ ...getStatusBadge(item.newStatus), fontSize: '0.65rem', padding: '0.15rem 0.35rem' }}>
@@ -2485,14 +2406,14 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                     Updated by <strong style={{ color: 'var(--text-primary)' }}>{item.changedByName}</strong> ({item.changedByEmail})
                                                 </span>
                                                 {item.note && (
-                                                    <div style={{ 
-                                                        fontSize: '0.8rem', 
-                                                        color: 'var(--text-secondary)', 
-                                                        backgroundColor: 'var(--bg-secondary)', 
-                                                        padding: '0.4rem 0.6rem', 
-                                                        borderRadius: '4px', 
-                                                        marginTop: '0.25rem', 
-                                                        borderLeft: '2px solid var(--primary-color)' 
+                                                    <div style={{
+                                                        fontSize: '0.8rem',
+                                                        color: 'var(--text-secondary)',
+                                                        backgroundColor: 'var(--bg-secondary)',
+                                                        padding: '0.4rem 0.6rem',
+                                                        borderRadius: '4px',
+                                                        marginTop: '0.25rem',
+                                                        borderLeft: '2px solid var(--primary-color)'
                                                     }}>
                                                         {item.note}
                                                     </div>
@@ -2507,12 +2428,12 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             <button className="btn btn-secondary btn-sm" onClick={() => setTimelineApp(null)}>Close</button>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {/* Selected Application Details Modal Overlay */}
             {selectedApp && (
-                <div className="modal-backdrop" style={{ zIndex: 1100 }} onClick={(e) => e.target === e.currentTarget && setSelectedApp(null)}>
+                <DialogLayer label="Candidate application" onClose={() => setSelectedApp(null)} style={{ zIndex: 1100 }}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--primary-color)', maxWidth: '700px', width: '95%', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
                         <div className="card-header" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
@@ -2523,7 +2444,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             </div>
                             <button className="btn btn-ghost btn-sm" style={{ padding: 0, width: '24px', height: '24px' }} onClick={() => setSelectedApp(null)}>✕</button>
                         </div>
-                        
+
                         {/* Inner Tabs */}
                         <div className="tabs" style={{ margin: '0 1.25rem', display: 'flex', gap: '1.5rem', borderBottom: '1px solid var(--border-color)', flexShrink: 0 }}>
                             <button className={`tab-item ${appTab === 'pipeline' ? 'active' : ''}`} onClick={() => setAppTab('pipeline')}>Pipeline & Status</button>
@@ -2533,7 +2454,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                         </div>
 
                         <div className="card-body" style={{ padding: '1.25rem', overflowY: 'auto', flex: 1 }}>
-                            
+
                             {appTab === 'pipeline' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                                     {/* Status update section */}
@@ -2541,7 +2462,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                         <h5 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Update Application Status</h5>
                                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                                             <div style={{ flex: 1, minWidth: '180px' }}>
-                                                <select 
+                                                <select
                                                     className="form-control"
                                                     value={newStatus}
                                                     onChange={(e) => setNewStatus(e.target.value)}
@@ -2557,7 +2478,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                 </select>
                                             </div>
                                             <div style={{ flex: 2, minWidth: '240px' }}>
-                                                <input 
+                                                <input
                                                     type="text"
                                                     className="form-control"
                                                     placeholder="Add status notes (optional)..."
@@ -2566,7 +2487,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                     style={{ fontSize: '0.85rem' }}
                                                 />
                                             </div>
-                                            <button 
+                                            <button
                                                 className="btn btn-primary btn-sm"
                                                 onClick={async () => {
                                                     setUpdatingApp(selectedApp);
@@ -2588,7 +2509,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                 + Schedule
                                             </button>
                                         </div>
-                                        
+
                                         {loadingAppInterviews ? (
                                             <div className="skeleton" style={{ height: '80px' }}></div>
                                         ) : appInterviews.length === 0 ? (
@@ -2621,7 +2542,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             )}
                                                             {item.interviewMode !== 'ONLINE' && item.location && (
                                                                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                                                                    📍 {item.location}
+                                                                    {item.location}
                                                                 </p>
                                                             )}
                                                             {item.notes && (
@@ -2630,7 +2551,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                 </p>
                                                             )}
                                                         </div>
-                                                        
+
                                                         {item.status === 'SCHEDULED' && (
                                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                                                 <button className="btn btn-secondary btn-sm" style={{ padding: '0.2rem 0.5rem', height: '26px', fontSize: '0.75rem' }} onClick={() => startEditInterview(item)}>
@@ -2652,11 +2573,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             {appTab === 'schedule' && (
                                 <form onSubmit={handleSaveInterview} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                     <h5 style={{ fontWeight: 600 }}>{editingInterview ? 'Reschedule Interview' : 'Schedule New Interview'}</h5>
-                                    
+
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label form-label-required">Interview Round</label>
-                                            <select 
+                                            <select
                                                 className="form-control"
                                                 value={schedRound}
                                                 onChange={(e) => setSchedRound(e.target.value)}
@@ -2671,7 +2592,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                         </div>
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label form-label-required">Interview Mode</label>
-                                            <select 
+                                            <select
                                                 className="form-control"
                                                 value={schedMode}
                                                 onChange={(e) => setSchedMode(e.target.value)}
@@ -2687,7 +2608,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label form-label-required">Date & Time</label>
-                                            <input 
+                                            <input
                                                 type="datetime-local"
                                                 className="form-control"
                                                 value={schedScheduledAt}
@@ -2697,7 +2618,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                         </div>
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label form-label-required">Duration (Minutes)</label>
-                                            <select 
+                                            <select
                                                 className="form-control"
                                                 value={schedDuration}
                                                 onChange={(e) => setSchedDuration(e.target.value)}
@@ -2714,7 +2635,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
 
                                     <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label form-label-required">Interviewer</label>
-                                        <select 
+                                        <select
                                             className="form-control"
                                             value={schedInterviewerId}
                                             onChange={(e) => setSchedInterviewerId(e.target.value)}
@@ -2730,7 +2651,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     {schedMode === 'ONLINE' ? (
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label">Meeting Link</label>
-                                            <input 
+                                            <input
                                                 type="url"
                                                 className="form-control"
                                                 placeholder="https://meet.google.com/xyz..."
@@ -2741,7 +2662,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     ) : (
                                         <div className="form-group" style={{ marginBottom: 0 }}>
                                             <label className="form-label">{schedMode === 'OFFLINE' ? 'Office Location / Room' : 'Phone Number'}</label>
-                                            <input 
+                                            <input
                                                 type="text"
                                                 className="form-control"
                                                 placeholder={schedMode === 'OFFLINE' ? 'Conference Room A, 4th floor...' : '+1 (555) 019-2834...'}
@@ -2753,7 +2674,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
 
                                     <div className="form-group" style={{ marginBottom: 0 }}>
                                         <label className="form-label">Interview Notes (Shared with Interviewer)</label>
-                                        <textarea 
+                                        <textarea
                                             className="form-control"
                                             rows="3"
                                             placeholder="Add agenda, special requirements, or preparation notes..."
@@ -2776,11 +2697,11 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             {appTab === 'notes' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                                     <h5 style={{ fontWeight: 600, marginBottom: 0 }}>Hiring Feedback & Recruiter Notes</h5>
-                                    
+
                                     {/* Note entry form */}
                                     <form onSubmit={handleCreateNote} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '1rem', backgroundColor: 'var(--bg-secondary)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                         <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <textarea 
+                                            <textarea
                                                 className="form-control"
                                                 rows="3"
                                                 placeholder="Add internal notes, interviewer feedback, or comments about this applicant..."
@@ -2823,7 +2744,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                 </span>
                                                                 {isAuthor && !isEditingThisNote && (
                                                                     <div style={{ display: 'inline-flex', gap: '0.25rem' }}>
-                                                                        <button 
+                                                                        <button
                                                                             className="btn btn-ghost btn-sm"
                                                                             style={{ padding: '0 4px', height: '20px', fontSize: '0.7rem', color: 'var(--primary-color)' }}
                                                                             type="button"
@@ -2834,7 +2755,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                         >
                                                                             Edit
                                                                         </button>
-                                                                        <button 
+                                                                        <button
                                                                             className="btn btn-ghost btn-sm"
                                                                             style={{ padding: '0 4px', height: '20px', fontSize: '0.7rem', color: 'var(--danger-color)' }}
                                                                             type="button"
@@ -2849,7 +2770,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
 
                                                         {isEditingThisNote ? (
                                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-                                                                <textarea 
+                                                                <textarea
                                                                     className="form-control"
                                                                     rows="3"
                                                                     value={editingNoteContent}
@@ -2857,8 +2778,8 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                     style={{ fontSize: '0.85rem' }}
                                                                 />
                                                                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                                                                    <button 
-                                                                        className="btn btn-secondary btn-sm" 
+                                                                    <button
+                                                                        className="btn btn-secondary btn-sm"
                                                                         style={{ height: '26px', fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
                                                                         type="button"
                                                                         onClick={() => {
@@ -2869,7 +2790,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                                     >
                                                                         Cancel
                                                                     </button>
-                                                                    <button 
+                                                                    <button
                                                                         className="btn btn-primary btn-sm"
                                                                         style={{ height: '26px', fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
                                                                         type="button"
@@ -2901,28 +2822,28 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                     ) : timelineHistory.length === 0 ? (
                                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', textAlign: 'center' }}>No audit history records available.</p>
                                     ) : (
-                                        <div style={{ 
-                                            display: 'flex', 
-                                            flexDirection: 'column', 
-                                            position: 'relative', 
-                                            paddingLeft: '1.25rem', 
-                                            borderLeft: '2px solid var(--border-color)', 
-                                            gap: '1.25rem', 
-                                            margin: '0.5rem' 
+                                        <div style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            position: 'relative',
+                                            paddingLeft: '1.25rem',
+                                            borderLeft: '2px solid var(--border-color)',
+                                            gap: '1.25rem',
+                                            margin: '0.5rem'
                                         }}>
                                             {timelineHistory.map((item, index) => (
                                                 <div key={item.id} style={{ position: 'relative' }}>
-                                                    <div style={{ 
-                                                        position: 'absolute', 
-                                                        left: '-1.725rem', 
+                                                    <div style={{
+                                                        position: 'absolute',
+                                                        left: '-1.725rem',
                                                         top: '3px',
-                                                        width: '12px', 
-                                                        height: '12px', 
-                                                        borderRadius: '50%', 
-                                                        backgroundColor: index === timelineHistory.length - 1 ? 'var(--primary-color)' : 'var(--border-hover)', 
+                                                        width: '12px',
+                                                        height: '12px',
+                                                        borderRadius: '50%',
+                                                        backgroundColor: index === timelineHistory.length - 1 ? 'var(--primary-color)' : 'var(--border-hover)',
                                                         border: '2px solid var(--bg-card)'
                                                     }} />
-                                                    
+
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                                                             <span className="badge" style={{ ...getStatusBadge(item.newStatus), fontSize: '0.65rem', padding: '0.15rem 0.35rem' }}>
@@ -2936,14 +2857,14 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                                             Updated by <strong style={{ color: 'var(--text-primary)' }}>{item.changedByName}</strong> ({item.changedByEmail})
                                                         </span>
                                                         {item.note && (
-                                                            <div style={{ 
-                                                                fontSize: '0.8rem', 
-                                                                color: 'var(--text-secondary)', 
-                                                                backgroundColor: 'var(--bg-secondary)', 
-                                                                padding: '0.4rem 0.6rem', 
-                                                                borderRadius: '4px', 
-                                                                marginTop: '0.25rem', 
-                                                                borderLeft: '2px solid var(--primary-color)' 
+                                                            <div style={{
+                                                                fontSize: '0.8rem',
+                                                                color: 'var(--text-secondary)',
+                                                                backgroundColor: 'var(--bg-secondary)',
+                                                                padding: '0.4rem 0.6rem',
+                                                                borderRadius: '4px',
+                                                                marginTop: '0.25rem',
+                                                                borderLeft: '2px solid var(--primary-color)'
                                                             }}>
                                                                 {item.note}
                                                             </div>
@@ -2956,17 +2877,17 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                                 </div>
                             )}
                         </div>
-                        
+
                         <div className="card-footer" style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
                             <button className="btn btn-secondary btn-sm" onClick={() => setSelectedApp(null)}>Close</button>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {/* Cancel Interview Confirmation Modal Overlay */}
             {cancellingInterviewId && (
-                <div className="modal-backdrop" style={{ zIndex: 1200 }} onClick={() => setCancellingInterviewId(null)}>
+                <DialogLayer label="Cancel interview" onClose={() => setCancellingInterviewId(null)} style={{ zIndex: 1200 }}>
                     <div className="modal-content" style={{ borderTop: '4px solid var(--danger-color)', maxWidth: '400px' }}>
                         <div className="card-header" style={{ padding: '1rem 1.25rem' }}>
                             <h4 className="card-title" style={{ fontSize: '1rem' }}>Cancel Interview</h4>
@@ -2976,7 +2897,7 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Are you sure you want to cancel this interview? This will update its status to CANCELLED and notify the candidate.</p>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Cancellation Reason (Optional)</label>
-                                <textarea 
+                                <textarea
                                     className="form-control"
                                     rows="2"
                                     placeholder="Enter cancellation reason..."
@@ -2991,13 +2912,13 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
                             <button className="btn btn-danger btn-sm" onClick={handleCancelInterview}>Cancel Interview</button>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
 
             {selectedScreeningReport && (
                 <ViewScreeningReportModal report={selectedScreeningReport} onClose={() => setSelectedScreeningReport(null)} />
             )}
-        </div>
+        </DialogLayer>
     );
 };
 
@@ -3024,29 +2945,25 @@ const ViewScreeningReportModal = ({ report, onClose }) => {
     };
 
     return (
-        <div 
-            className="modal-backdrop" 
-            style={{ zIndex: 1200 }} 
-            onClick={(e) => e.target === e.currentTarget && onClose()}
-        >
-            <div 
+        <DialogLayer label="Screening report" onClose={onClose} style={{ zIndex: 1200 }}>
+            <div
                 ref={dialogRef}
-                className="modal-content" 
-                role="dialog"
-                aria-modal="true"
+                className="modal-content"
+
+
                 style={{ borderTop: '4px solid var(--primary-color)', maxWidth: '850px', width: '90%' }}
             >
                 <div className="card-header" style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                         <h3 className="card-title" style={{ fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
-                            <span>⚡ AI Screening Analysis</span>
+                            <span>AI Screening Analysis</span>
                             <span className="badge" style={{
                                 backgroundColor: report.recommendation === 'HIGHLY_RECOMMENDED' ? 'rgba(16, 185, 129, 0.15)' :
                                                report.recommendation === 'RECOMMENDED' ? 'rgba(79, 70, 229, 0.15)' :
                                                report.recommendation === 'NEEDS_MANUAL_REVIEW' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                color: report.recommendation === 'HIGHLY_RECOMMENDED' ? '#10b981' :
-                                       report.recommendation === 'RECOMMENDED' ? '#4f46e5' :
-                                       report.recommendation === 'NEEDS_MANUAL_REVIEW' ? '#f59e0b' : '#ef4444',
+                                color: report.recommendation === 'HIGHLY_RECOMMENDED' ? 'var(--success-color)' :
+                                       report.recommendation === 'RECOMMENDED' ? 'var(--primary-color)' :
+                                       report.recommendation === 'NEEDS_MANUAL_REVIEW' ? 'var(--warning-color)' : 'var(--danger-color)',
                                 border: '1px solid currentColor',
                                 fontSize: '0.75rem',
                                 padding: '0.2rem 0.5rem'
@@ -3062,7 +2979,7 @@ const ViewScreeningReportModal = ({ report, onClose }) => {
                 </div>
 
                 <div className="card-body" style={{ padding: '1.5rem', maxHeight: '70vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    
+
                     {/* Scores Section */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem' }}>
                         <div className="card" style={{ padding: '1rem', textAlign: 'center', border: '1.5px solid var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
@@ -3172,12 +3089,12 @@ const ViewScreeningReportModal = ({ report, onClose }) => {
                     </div>
 
                     {/* Metadata Footer info */}
-                    <div style={{ 
-                        borderTop: '1px solid var(--border-color)', 
-                        paddingTop: '0.75rem', 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        fontSize: '0.75rem', 
+                    <div style={{
+                        borderTop: '1px solid var(--border-color)',
+                        paddingTop: '0.75rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '0.75rem',
                         color: 'var(--text-muted)',
                         flexWrap: 'wrap',
                         gap: '0.5rem'
@@ -3194,6 +3111,6 @@ const ViewScreeningReportModal = ({ report, onClose }) => {
                     <button className="btn btn-secondary btn-sm" onClick={onClose}>Close Report</button>
                 </div>
             </div>
-        </div>
+        </DialogLayer>
     );
 };

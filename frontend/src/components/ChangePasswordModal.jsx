@@ -1,5 +1,7 @@
+import { hasPasswordSpecialCharacter } from '../utils/validation';
+import DialogLayer from './DialogLayer';
 import React, { useState, useContext, useEffect } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/contexts';
 
 const ChangePasswordModal = () => {
     const { user, changePassword, logout } = useContext(AuthContext);
@@ -24,7 +26,7 @@ const ChangePasswordModal = () => {
             length: newPassword.length >= 8,
             capital: /[A-Z]/.test(newPassword),
             number: /[0-9]/.test(newPassword),
-            special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword),
+            special: hasPasswordSpecialCharacter(newPassword),
         });
     }, [newPassword]);
 
@@ -66,20 +68,7 @@ const ChangePasswordModal = () => {
     };
 
     return (
-        <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.85)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1.5rem'
-        }}>
+        <DialogLayer label="Update password" style={{ zIndex: 9999 }}>
             <div className="card" style={{
                 maxWidth: '440px',
                 width: '100%',
@@ -91,7 +80,7 @@ const ChangePasswordModal = () => {
                 <div className="card-body" style={{ padding: '2.5rem 2rem' }}>
                     <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
                         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                            Mandatory Password Update
+                            Update your password
                         </h2>
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: '1.5' }}>
                             For account security, you must update your default password before accessing the system.
@@ -197,7 +186,7 @@ const ChangePasswordModal = () => {
                     </form>
                 </div>
             </div>
-        </div>
+        </DialogLayer>
     );
 };
 

@@ -1,7 +1,8 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
-import ThemeToggle from '../../components/ThemeToggle';
+import { AuthContext } from '../../context/contexts';
+import AuthShell from '../../components/AuthShell';
+import SignInFields from '../../components/SignInFields';
 
 const CompanyAdminLogin = () => {
     const { login, logout, user } = useContext(AuthContext);
@@ -69,100 +70,9 @@ const CompanyAdminLogin = () => {
     };
 
     return (
-        <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '100vh',
-            backgroundColor: 'var(--bg-primary)',
-            padding: '2rem',
-            position: 'relative'
-        }}>
-            <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem' }}>
-                <ThemeToggle />
-            </div>
-
-            <div className="card" style={{
-                maxWidth: '400px',
-                width: '100%',
-                borderRadius: '16px',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.08)',
-                borderTop: '4px solid var(--primary-color)'
-            }}>
-                <div className="card-body" style={{ padding: '2.5rem 2rem' }}>
-                    <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem', letterSpacing: '-0.02em' }}>
-                            Enterprise Management Console
-                        </h2>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                            Dedicated access for Company Admins and Hiring Managers
-                        </p>
-                    </div>
-
-                    {sessionExpired && (
-                        <div className="alert alert-warning" style={{ marginBottom: '1.25rem' }}>
-                            Session expired. Please re-authenticate.
-                        </div>
-                    )}
-
-                    {apiError && (
-                        <div className="alert alert-danger" style={{ marginBottom: '1.25rem' }}>
-                            {apiError}
-                        </div>
-                    )}
-
-                    {validationError && (
-                        <div className="alert alert-danger" style={{ marginBottom: '1.25rem' }}>
-                            {validationError}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} noValidate>
-                        <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                            <label className="form-label" htmlFor="email">
-                                Company Email or Username
-                            </label>
-                            <input
-                                type="text"
-                                id="email"
-                                className="form-control"
-                                placeholder="Enter corporate credentials"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="form-group" style={{ marginBottom: '1.75rem' }}>
-                            <label className="form-label" htmlFor="password">
-                                Password
-                            </label>
-                            <input
-                                type="password"
-                                id="password"
-                                className="form-control"
-                                placeholder="Enter password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="btn btn-primary btn-block"
-                            style={{
-                                fontWeight: 700,
-                                padding: '0.8rem',
-                                borderRadius: '8px',
-                                fontSize: '0.95rem'
-                            }}
-                            disabled={loading}
-                        >
-                            {loading ? 'Authenticating...' : 'Sign In as Company Admin'}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
+        <AuthShell variant="company" title="Company sign in" description="For company administrators and recruiters.">
+            <SignInFields identifier={email} password={password} onIdentifierChange={setEmail} onPasswordChange={setPassword} onSubmit={handleSubmit} loading={loading} error={validationError || apiError} notice={sessionExpired ? 'Your session expired. Sign in again to continue.' : ''} />
+        </AuthShell>
     );
 };
 

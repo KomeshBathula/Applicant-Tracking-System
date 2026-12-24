@@ -1,8 +1,7 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { AuthContext } from './contexts';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-
-export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
     const navigate = useNavigate();
@@ -17,7 +16,7 @@ export const AuthProvider = ({ children }) => {
             try {
                 setUser(JSON.parse(storedUser));
                 setToken(storedToken);
-            } catch (e) {
+            } catch {
                 // Clear corrupt storage
                 localStorage.removeItem('token');
                 localStorage.removeItem('user');

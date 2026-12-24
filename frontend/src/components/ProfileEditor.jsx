@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/contexts';
 
 const ProfileEditor = () => {
     const { user, updateProfile } = useContext(AuthContext);
@@ -83,7 +83,6 @@ const ProfileEditor = () => {
                         autoComplete="name"
                         required
                     />
-                    <span className="profile-editor-help">Availability is checked when you save.</span>
                 </div>
                 <div className="form-group">
                     <label className="form-label" htmlFor="profile-username">Username</label>
@@ -98,6 +97,7 @@ const ProfileEditor = () => {
                         autoComplete="username"
                         required
                     />
+                    <span className="profile-editor-help">Availability is checked when you save.</span>
                 </div>
                 <div className="form-group">
                     <label className="form-label" htmlFor="profile-email">Email address</label>

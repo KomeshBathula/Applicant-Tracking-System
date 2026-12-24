@@ -1,6 +1,6 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/contexts';
 import ThemeToggle from './ThemeToggle';
 import ChangePasswordModal from './ChangePasswordModal';
 import api from '../services/api';
@@ -19,7 +19,7 @@ const formatTimeAgo = (dateString) => {
         if (diffDays === 1) return 'Yesterday';
         if (diffDays < 7) return `${diffDays}d ago`;
         return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    } catch (e) {
+    } catch {
         return '';
     }
 };
@@ -66,7 +66,14 @@ const getNotificationIcon = (type) => {
 const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const { user, logout } = useContext(AuthContext);
     const navigate = useNavigate();
-    const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+    const [collapsed, setCollapsed] = useState(() => {
+        const stored = sessionStorage.getItem('ats-sidebar-collapsed');
+        return stored === null ? window.matchMedia('(max-width: 760px)').matches : stored === 'true';
+    });
+    const toggleSidebar = () => setCollapsed(current => {
+        sessionStorage.setItem('ats-sidebar-collapsed', String(!current));
+        return !current;
+    });
     const isRecruiterWorkspace = roleTitle === 'Recruiter' || roleTitle === 'Company Admin';
     const isSuperAdministrator = roleTitle === 'Super Administrator';
     const usesProfileButton = isRecruiterWorkspace || roleTitle === 'Candidate' || isSuperAdministrator;
@@ -78,7 +85,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     const sidebarItems = usesProfileButton
         ? navigationItems.filter((item) => item.id !== 'profile')
         : navigationItems;
-    
+
     // Notifications State
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -119,7 +126,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
     useEffect(() => {
         if (user) {
             fetchUnreadCount();
-            
+
             // Poll for unread notifications count every 30 seconds
             const interval = setInterval(fetchUnreadCount, 30000);
             return () => clearInterval(interval);
@@ -149,7 +156,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
             try {
                 await api.patch(`/notifications/${notification.id}/read`);
                 setUnreadCount(prev => Math.max(0, prev - 1));
-                setNotifications(prev => 
+                setNotifications(prev =>
                     prev.map(n => n.id === notification.id ? { ...n, readStatus: true } : n)
                 );
             } catch (err) {
@@ -174,6 +181,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
 
     return (
         <div className="app-container">
+            <a href="#workspace-content" className="skip-link">Skip to content</a>
             {/* Sidebar */}
             <aside id="portal-sidebar" className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
                 <div className="sidebar-header">
@@ -181,28 +189,9 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                         <img className="brand-mark" src="/ats-mark.svg" alt="" aria-hidden="true" />
                         {!collapsed && <span>ATS Portal</span>}
                     </div>
-                    <button 
-                        type="button"
-                        className="btn btn-ghost btn-sm sidebar-toggle"
-                        onClick={() => setCollapsed(!collapsed)}
-                        title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-                        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                        aria-controls="portal-sidebar"
-                        aria-expanded={!collapsed}
-                        style={{ display: 'flex', visibility: 'visible', opacity: 1 }}
-                    >
-                        {collapsed ? (
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                        ) : (
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="15 18 9 12 15 6"></polyline>
-                            </svg>
-                        )}
-                    </button>
+
                 </div>
-                <div className="sidebar-nav">
+                <nav className="sidebar-nav" aria-label="Workspace navigation">
                     {!collapsed && <div className="sidebar-group-title">Console</div>}
                     {sidebarItems.map((item) => (
                         <NavLink
@@ -215,7 +204,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                             {!collapsed && <span>{item.label}</span>}
                         </NavLink>
                     ))}
-                    
+
                     {!usesProfileButton && (
                         <button
                             className="sidebar-item"
@@ -233,7 +222,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                             {!collapsed && <span>Sign Out</span>}
                         </button>
                     )}
-                </div>
+                </nav>
                 <div className="sidebar-footer">
                     {usesProfileButton ? (
                         <button
@@ -276,8 +265,27 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                 {/* Topbar */}
                 <header className="topbar">
                     <div className="topbar-left">
+                    <button
+                        type="button"
+                        className="btn btn-secondary icon-button sidebar-toggle"
+                        onClick={toggleSidebar}
+                        title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+                        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        aria-controls="portal-sidebar"
+                        aria-expanded={!collapsed}
+                    >
+                        {collapsed ? (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        ) : (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        )}
+                    </button>
                         <div className="breadcrumb">
-                            <span>Portal</span>
+                            <span className="workspace-role">{roleTitle}</span>
                             <span className="breadcrumb-separator">/</span>
                             <span className="breadcrumb-current">
                                 {navigationItems.find(n => n.id === activeTab)?.label || 'Dashboard'}
@@ -286,10 +294,10 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                     </div>
                     <div className="topbar-right">
                         <ThemeToggle />
-                        
+
                         {/* Notification Bell */}
                         <div className="notification-container" ref={dropdownRef}>
-                            <button className="notification-bell-btn" onClick={togglePanel} title="Notifications">
+                            <button className="notification-bell-btn" onClick={togglePanel} title="Notifications" aria-label="Notifications" aria-expanded={panelOpen}>
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
@@ -326,8 +334,8 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                                             </div>
                                         ) : (
                                             notifications.map(n => (
-                                                <button 
-                                                    key={n.id} 
+                                                <button
+                                                    key={n.id}
                                                     className={`notification-item ${!n.readStatus ? 'unread' : ''}`}
                                                     onClick={() => handleNotificationClick(n)}
                                                 >
@@ -351,7 +359,7 @@ const AppLayout = ({ children, activeTab, navigationItems, roleTitle }) => {
                 </header>
 
                 {/* Content Area */}
-                <main className="content-area">
+                <main id="workspace-content" tabIndex={-1} className="content-area">
                     {children}
                 </main>
             </div>
