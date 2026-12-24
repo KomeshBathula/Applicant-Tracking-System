@@ -33,7 +33,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             }
         }
 
-        // Initialize a default ADMIN, COMPANY_ADMIN, RECRUITER, and CANDIDATE for testing convenience
+        // Seed the four documented demo accounts when they are absent.
         Role adminRole = roleRepository.findByRoleName(RoleName.ROLE_ADMIN).orElseThrow();
         Role companyAdminRole = roleRepository.findByRoleName(RoleName.ROLE_COMPANY_ADMIN).orElseThrow();
         Role recruiterRole = roleRepository.findByRoleName(RoleName.ROLE_RECRUITER).orElseThrow();
@@ -42,8 +42,6 @@ public class DatabaseInitializer implements CommandLineRunner {
         com.ats.backend.entity.Company defaultCompany = companyRepository.findByName("Acme Corp")
                 .orElseGet(() -> companyRepository.save(com.ats.backend.entity.Company.builder()
                         .name("Acme Corp")
-                        .domain("acme.com")
-                        .hiringPreferences("Prefers candidates with strong hands-on coding and systems knowledge.")
                         .build()));
 
         seedUserIfMissing("admin@ats.com", "admin", "System Admin", "admin123", adminRole, null);
@@ -67,6 +65,5 @@ public class DatabaseInitializer implements CommandLineRunner {
                 .enabled(true)
                 .build();
         userRepository.save(user);
-        System.out.println("Seeded " + role.getRoleName() + ": " + email + " (@" + username + ") / " + rawPassword);
     }
 }

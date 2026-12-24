@@ -242,9 +242,9 @@ npm run dev
 ```
 The application will be accessible at `http://localhost:5173`.
 
-### 4. Default Seed Users
+### 4. Demo Login Accounts
 
-On startup, `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) automatically creates or updates the following test accounts along with the default company (`Acme Corp`):
+For local demonstrations, `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) seeds the four accounts below and creates the `Acme Corp` company needed by the company admin and recruiter accounts. It does not create sample jobs, candidates, applications, or interviews. Existing database records are not deleted, and existing account passwords are not reset.
 
 | Role | Full Name | Email | Username | Password | Company | Login Route |
 |---|---|---|---|---|---|---|
@@ -257,4 +257,4 @@ On startup, `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config
 > You can sign in using **either** the email address or the username (without `@`). API documentation is available at `http://localhost:8080/swagger-ui.html`.
 
 > [!WARNING]
-> These default credentials are intended for local development and testing only. Because `DatabaseInitializer` resets these accounts on every startup, change or disable this initializer before deploying to production.
+> These known credentials are for local demonstrations only. Do not deploy them to a public production environment. The initializer only creates a missing account and never logs passwords; it does not reset an existing account.

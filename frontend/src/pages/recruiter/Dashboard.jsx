@@ -1046,7 +1046,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                             className="form-control"
                                             value={aiConfig.modelName || ''}
                                             onChange={(e) => setAiConfig({ ...aiConfig, modelName: e.target.value })}
-                                            placeholder="e.g. gpt-4o, llama-3.3-70b-versatile, claude-3-5-sonnet"
+                                            placeholder="Model name"
                                             style={{ width: '100%' }}
                                         />
                                     </div>
@@ -1273,7 +1273,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         type="text"
                                         id="recFullName"
                                         className="form-control"
-                                        placeholder="e.g. Alex Morgan"
+                                        placeholder="Full name"
                                         value={recruiterFullName}
                                         onChange={(e) => setRecruiterFullName(e.target.value)}
                                         required
@@ -1324,7 +1324,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         type="password"
                                         id="recPassword"
                                         className="form-control"
-                                        placeholder="e.g. RecruiterPass@123"
+                                        placeholder="Set a password"
                                         value={recruiterPassword}
                                         onChange={(e) => setRecruiterPassword(e.target.value)}
                                         required

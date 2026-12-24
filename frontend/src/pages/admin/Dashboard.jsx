@@ -500,7 +500,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         type="text"
                                         id="caFullName"
                                         className="form-control"
-                                        placeholder="e.g. Sarah Jenkins"
+                                        placeholder="Full name"
                                         value={fullName}
                                         onChange={(e) => setFullName(e.target.value)}
                                         required
@@ -513,7 +513,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                         type="text"
                                         id="caCompanyName"
                                         className="form-control"
-                                        placeholder="e.g. Acme Corp"
+                                        placeholder="Company name"
                                         value={companyName}
                                         onChange={(e) => setCompanyName(e.target.value)}
                                         required
