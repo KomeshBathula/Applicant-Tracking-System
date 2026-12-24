@@ -246,17 +246,16 @@ The application will be accessible at `http://localhost:5173`.
 
 The local profile creates or updates the demo accounts below and creates the `SVEC` company for its admin and recruiter. Demo seeding is disabled by default outside the local profile. To provision these accounts in a production environment, set `APP_SEED_DEMO_USERS=true` for one startup, then disable it so later restarts do not reset demo passwords. This does not create sample jobs, applications, or interviews.
 
-| Role | Full Name | Email | Username | Password | Company | Login Route |
-|---|---|---|---|---|---|---|
-| `ROLE_ADMIN` | Admin | `admin@ats.com` | `admin` | `Admin@123` | — | `/super-admin/login` |
-| `ROLE_COMPANY_ADMIN` | Ramtej | `ramtej@svec.com` | `ramtej` | `Ramtej@123` | SVEC | `/company-admin/login` |
-| `ROLE_RECRUITER` | Jaideep | `jaideep@svec.com` | `jaideep` | `Jaideep@123` | SVEC | `/home` or `/company-admin/login` |
-| `ROLE_CANDIDATE` | Komesh | `komesh@svec.com` | `komesh` | `Komesh@123` | — | `/home` |
-| `ROLE_CANDIDATE` | Pandu | `pandu@svec.com` | `pandu` | `Pandu@123` | — | `/home` |
-| `ROLE_CANDIDATE` | Tejas | `tejas@svec.com` | `tejas` | `Tejas@123` | — | `/home` |
+| Role | Full Name | Company | Login Route |
+|---|---|---|---|
+| `ROLE_ADMIN` | Admin | — | `/super-admin/login` |
+| `ROLE_COMPANY_ADMIN` | Ramtej | SVEC | `/company-admin/login` |
+| `ROLE_RECRUITER` | Jaideep | SVEC | `/home` or `/company-admin/login` |
+| `ROLE_CANDIDATE` | Komesh | — | `/home` |
+| `ROLE_CANDIDATE` | Pandu | — | `/home` |
+| `ROLE_CANDIDATE` | Tejas | — | `/home` |
 
-> [!NOTE]
-> You can sign in using **either** the email address or the username (without `@`). API documentation is available at `http://localhost:8080/swagger-ui.html`.
+API documentation is available at `http://localhost:8080/swagger-ui.html`.
 
 > [!WARNING]
-> These are shared demo credentials. Production accounts should use unique passwords; disable demo seeding after initial provisioning. Passwords are stored hashed and are never logged.
+> These demo accounts use shared passwords defined in the local seed configuration. Production accounts should use unique passwords; disable demo seeding after initial provisioning. Passwords are stored hashed and are never logged.
