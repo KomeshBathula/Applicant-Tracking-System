@@ -229,7 +229,7 @@ docker compose up -d
 Build and run the Spring Boot API:
 ```bash
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 The server will start at `http://localhost:8080`.
 
@@ -244,7 +244,7 @@ The application will be accessible at `http://localhost:5173`.
 
 ### 4. Demo Login Accounts
 
-For local demonstrations, set `APP_SEED_DEMO_USERS=true` before starting the backend. `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) then seeds the four accounts below and creates the `Acme Corp` company needed by the company admin and recruiter accounts. Demo seeding is disabled by default, so known credentials are not added in production unless explicitly enabled. It does not create sample jobs, candidates, applications, or interviews. Existing database records are not deleted, and existing account passwords are not reset.
+The local profile seeds the four accounts below and creates the `Acme Corp` company needed by the company admin and recruiter accounts. Demo seeding is disabled by default outside the local profile, so known credentials are not added in production unless explicitly enabled with `APP_SEED_DEMO_USERS=true`. It does not create sample jobs, candidates, applications, or interviews. Existing database records are not deleted, and existing account passwords are not reset.
 
 | Role | Full Name | Email | Username | Password | Company | Login Route |
 |---|---|---|---|---|---|---|
