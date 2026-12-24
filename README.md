@@ -244,7 +244,7 @@ The application will be accessible at `http://localhost:5173`.
 
 ### 4. Demo Login Accounts
 
-For local demonstrations, `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) seeds the four accounts below and creates the `Acme Corp` company needed by the company admin and recruiter accounts. It does not create sample jobs, candidates, applications, or interviews. Existing database records are not deleted, and existing account passwords are not reset.
+For local demonstrations, set `APP_SEED_DEMO_USERS=true` before starting the backend. `DatabaseInitializer` (`backend/src/main/java/com/ats/backend/config/DatabaseInitializer.java`) then seeds the four accounts below and creates the `Acme Corp` company needed by the company admin and recruiter accounts. Demo seeding is disabled by default, so known credentials are not added in production unless explicitly enabled. It does not create sample jobs, candidates, applications, or interviews. Existing database records are not deleted, and existing account passwords are not reset.
 
 | Role | Full Name | Email | Username | Password | Company | Login Route |
 |---|---|---|---|---|---|---|
@@ -257,4 +257,4 @@ For local demonstrations, `DatabaseInitializer` (`backend/src/main/java/com/ats/
 > You can sign in using **either** the email address or the username (without `@`). API documentation is available at `http://localhost:8080/swagger-ui.html`.
 
 > [!WARNING]
-> These known credentials are for local demonstrations only. Do not deploy them to a public production environment. The initializer only creates a missing account and never logs passwords; it does not reset an existing account.
+> These known credentials are for local demonstrations only. Do not enable demo seeding in a public production environment. The initializer only creates a missing account and never logs passwords; it does not reset an existing account.

@@ -5,6 +5,7 @@ import com.ats.backend.entity.RoleName;
 import com.ats.backend.entity.User;
 import com.ats.backend.repository.RoleRepository;
 import com.ats.backend.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,9 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final com.ats.backend.repository.CompanyRepository companyRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.seed-demo-users:false}")
+    private boolean seedDemoUsers;
 
     public DatabaseInitializer(RoleRepository roleRepository, UserRepository userRepository, com.ats.backend.repository.CompanyRepository companyRepository, PasswordEncoder passwordEncoder) {
         this.roleRepository = roleRepository;
@@ -31,6 +35,10 @@ public class DatabaseInitializer implements CommandLineRunner {
             if (roleRepository.findByRoleName(roleName).isEmpty()) {
                 roleRepository.save(Role.builder().roleName(roleName).build());
             }
+        }
+
+        if (!seedDemoUsers) {
+            return;
         }
 
         // Seed the four documented demo accounts when they are absent.
