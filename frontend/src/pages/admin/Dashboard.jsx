@@ -1,5 +1,8 @@
-import React, { useContext, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import PageHeading from '../../components/PageHeading';
+import EmptyState from '../../components/EmptyState';
+import DialogLayer from '../../components/DialogLayer';
+import React, { useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
@@ -7,9 +10,9 @@ import api from '../../services/api';
 const Dashboard = ({ section = 'dashboard' }) => {
     const { user, checkUsername, logout } = useContext(AuthContext);
     const navigate = useNavigate();
+    const [routeParams] = useSearchParams();
     const activeTab = section;
     const [dashboardNotice, setDashboardNotice] = useState(null);
-    const notifyDashboard = (text, type = 'error') => setDashboardNotice({ text, type });
 
 
     // Paginated Users State (Super Admin User Management)
@@ -17,7 +20,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(10);
     const [search, setSearch] = useState('');
-    const [roleFilter, setRoleFilter] = useState('ALL');
+    const [roleFilter, setRoleFilter] = useState(() => ['ADMIN', 'COMPANY_ADMIN', 'RECRUITER', 'CANDIDATE'].includes(routeParams.get('role')) ? routeParams.get('role') : 'ALL');
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [usersError, setUsersError] = useState('');
 
@@ -31,6 +34,11 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [modalError, setModalError] = useState('');
     const [modalSuccess, setModalSuccess] = useState('');
     const [modalLoading, setModalLoading] = useState(false);
+    const createLock = useRef(false);
+    const [accessTarget, setAccessTarget] = useState(null);
+    const [accessBusy, setAccessBusy] = useState(false);
+    const [accessError, setAccessError] = useState('');
+    const accessLock = useRef(false);
 
     // Username check state for modal
     const [usernameStatus, setUsernameStatus] = useState('idle');
@@ -41,7 +49,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
     }, []);
 
     // Fetch Paginated Users
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
         setLoadingUsers(true);
         setUsersError('');
         try {
@@ -60,28 +68,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } finally {
             setLoadingUsers(false);
         }
-    };
+    }, [page, pageSize, search, roleFilter]);
 
     useEffect(() => {
-        if (activeTab === 'users' || activeTab === 'dashboard') {
-            fetchUsers();
-        }
-    }, [activeTab, page, pageSize, roleFilter]);
-
-    // Debounced search for users
-    useEffect(() => {
-        if (activeTab !== 'users') return;
-        const timer = setTimeout(() => {
-            setPage((prevPage) => {
-                if (prevPage === 0) {
-                    fetchUsers();
-                    return 0;
-                }
-                return 0; // Trigger page-change effect which calls fetchUsers automatically
-            });
-        }, 400);
+        if (activeTab !== 'users' && activeTab !== 'dashboard') return;
+        const timer = setTimeout(fetchUsers, activeTab === 'users' ? 300 : 0);
         return () => clearTimeout(timer);
-    }, [search]);
+    }, [activeTab, fetchUsers]);
 
     // Live Username Verification for Modal
     useEffect(() => {
@@ -124,6 +117,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
 
     const handleCreateCompanyAdmin = async (e) => {
         e.preventDefault();
+        if (createLock.current) return;
         setModalError('');
         setModalSuccess('');
 
@@ -143,6 +137,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             return;
         }
 
+        createLock.current = true;
         setModalLoading(true);
         try {
             const response = await api.post('/admin/company-admins', {
@@ -154,7 +149,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
             });
 
             if (response.data && response.data.success) {
-                setModalSuccess('Company Admin created successfully! First-time password update set.');
+                setModalSuccess('Company administrator created. They will update their password at first sign-in.');
                 setFullName('');
                 setUsername('');
                 setEmail('');
@@ -170,23 +165,32 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } catch (err) {
             setModalError(err.response?.data?.message || 'Failed to create Company Admin.');
         } finally {
+            createLock.current = false;
             setModalLoading(false);
         }
     };
 
     const handleToggleStatus = async (userId, currentEnabled) => {
+        if (accessLock.current) return;
+        accessLock.current = true;
+        setAccessBusy(true);
+        setAccessError('');
         try {
             await api.patch(`/admin/users/${userId}/status?enabled=${!currentEnabled}`);
             fetchUsers();
+            setAccessTarget(null);
         } catch (err) {
-            notifyDashboard(err.response?.data?.message || 'Failed to update user status.');
+            setAccessError(err.response?.data?.message || 'Could not update account access.');
+        } finally {
+            accessLock.current = false;
+            setAccessBusy(false);
         }
     };
 
     const navigationItems = [
-        { 
-            id: 'dashboard', 
-            label: 'Dashboard', 
+        {
+            id: 'dashboard',
+            label: 'Dashboard',
             path: '/admin/dashboard',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -198,8 +202,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )
         },
         {
-            id: 'users', 
-            label: 'Users Management', 
+            id: 'users',
+            label: 'User directory',
             path: '/admin/users',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -236,26 +240,23 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </div>
             )}
             {activeTab === 'dashboard' && (
-                <section className="page-section">
-                    <div className="page-heading">
-                        <div>
-                            <h1>Platform administration</h1>
-                            <p>Manage accounts and company administrators.</p>
-                        </div>
-                        <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
-                            Create company admin
-                        </button>
-                    </div>
-                    <div className="admin-overview">
-                        <div className="overview-stat">
-                            <span>Accounts in directory</span>
-                            <strong>{usersError ? 'Unavailable' : usersData.totalElements || 0}</strong>
-                        </div>
-                        <div className="overview-copy">
-                            <h2>Account management</h2>
-                            <p>Review access, search by role, or update an account’s status in the user directory.</p>
-                            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/admin/users')}>Open user directory</button>
-                        </div>
+                <section className="platform-workspace">
+                    <PageHeading title="Platform administration" eyebrow="Super administrator" description="Manage company administrators and account access.">
+                        <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>Create company admin</button>
+                    </PageHeading>
+                    <div className="platform-overview-grid">
+                        <section className="platform-directory card">
+                            <div className="card-header"><h2 className="card-title">Account directory</h2><button className="btn btn-secondary btn-sm" onClick={() => navigate('/admin/users')}>Open directory</button></div>
+                            <div className="card-body">
+                                {loadingUsers ? <p role="status">Loading accounts…</p> : usersError ? <p role="alert">{usersError}</p> : usersData.content.length ? usersData.content.slice(0, 5).map(account => <div className="account-row" key={account.id}><div><strong>{account.fullName}</strong><p>{account.email}</p></div><span className="badge badge-info">{account.role.replaceAll('_', ' ')}</span><span className={`badge ${account.enabled ? 'badge-success' : 'badge-warning'}`}>{account.enabled ? 'Active' : 'Disabled'}</span></div>) : <EmptyState title="No accounts to display">Create a company administrator to begin onboarding a company.</EmptyState>}
+                            </div>
+                        </section>
+                        <aside className="platform-access glass-panel">
+                            <span className="page-eyebrow">Platform access</span>
+                            <div className="summary-value"><span>Registered accounts</span><strong>{loadingUsers ? '—' : usersError ? 'Unavailable' : usersData.totalElements}</strong></div>
+                            <h2>Company administration</h2><p>Create a company administrator to manage its recruiters and hiring configuration.</p>
+                            <button className="btn btn-secondary" onClick={() => { setRoleFilter('COMPANY_ADMIN'); navigate('/admin/users?role=COMPANY_ADMIN'); }}>View company admins</button>
+                        </aside>
                     </div>
                 </section>
             )}
@@ -272,7 +273,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             onClick={() => setShowCreateModal(true)}
                             style={{ fontWeight: 600, fontSize: '0.9rem' }}
                         >
-                            + Create Company Admin
+                            Create company admin
                         </button>
                     </div>
 
@@ -283,16 +284,16 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                 <input
                                     type="text"
                                     className="form-control"
-                                    placeholder="Search by name, email, or @username..."
+                                    aria-label="Search user directory" placeholder="Name, email, or username"
                                     value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
+                                    onChange={(e) => { setSearch(e.target.value); setPage(0); }}
                                 />
                             </div>
 
                             <div style={{ width: '180px' }}>
                                 <select
                                     className="form-control"
-                                    value={roleFilter}
+                                    aria-label="Filter accounts by role" value={roleFilter}
                                     onChange={(e) => { setRoleFilter(e.target.value); setPage(0); }}
                                 >
                                     <option value="ALL">All Roles</option>
@@ -306,7 +307,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             <div style={{ width: '120px' }}>
                                 <select
                                     className="form-control"
-                                    value={pageSize}
+                                    aria-label="Accounts per page" value={pageSize}
                                     onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}
                                 >
                                     <option value={10}>10 / page</option>
@@ -372,7 +373,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                     ) : (
                                                         <button
                                                             className={`btn btn-sm ${u.enabled ? 'btn-ghost' : 'btn-primary'}`}
-                                                            onClick={() => handleToggleStatus(u.id, u.enabled)}
+                                                            onClick={() => { setAccessError(''); setAccessTarget(u); }}
                                                             style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
                                                         >
                                                             {u.enabled ? 'Disable' : 'Enable'}
@@ -465,25 +466,22 @@ const Dashboard = ({ section = 'dashboard' }) => {
                 </section>
             )}
 
+            {accessTarget && <DialogLayer label="Confirm account access change" onClose={() => setAccessTarget(null)} busy={accessBusy}>
+                <section className="confirmation-dialog">
+                    <div className="confirmation-dialog-body"><h2>{accessTarget.enabled ? 'Disable' : 'Enable'} account?</h2><p>{accessTarget.enabled ? 'Remove platform access for' : 'Restore platform access for'} <strong>{accessTarget.fullName}</strong>?</p>{accessError && <div className="alert alert-danger" role="alert">{accessError}</div>}</div>
+                    <div className="confirmation-dialog-actions"><button className="btn btn-secondary" disabled={accessBusy} onClick={() => setAccessTarget(null)}>Cancel</button><button className={`btn ${accessTarget.enabled ? 'btn-danger' : 'btn-primary'}`} disabled={accessBusy} onClick={() => handleToggleStatus(accessTarget.id, accessTarget.enabled)}>{accessBusy ? 'Updating…' : 'Confirm'}</button></div>
+                </section>
+            </DialogLayer>}
+
             {/* Modal: Create Company Admin */}
             {showCreateModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    backgroundColor: 'rgba(0,0,0,0.6)',
-                    backdropFilter: 'blur(4px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000,
-                    padding: '1rem'
-                }}>
+                <DialogLayer label="Create company administrator" onClose={() => setShowCreateModal(false)} busy={modalLoading}>
                     <div className="card" style={{ maxWidth: '460px', width: '100%', borderRadius: '14px', backgroundColor: 'var(--bg-primary)' }}>
                         <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <h3 className="card-title" style={{ fontSize: '1.2rem', fontWeight: 700 }}>Create Company Admin</h3>
                             <button
                                 className="btn btn-ghost btn-sm"
-                                onClick={() => setShowCreateModal(false)}
+                                disabled={modalLoading} onClick={() => setShowCreateModal(false)}
                                 style={{ fontSize: '1.1rem', lineHeight: 1 }}
                             >
                                 ×
@@ -576,7 +574,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                     <button
                                         type="button"
                                         className="btn btn-secondary"
-                                        onClick={() => setShowCreateModal(false)}
+                                        disabled={modalLoading} onClick={() => setShowCreateModal(false)}
                                         style={{ flex: 1 }}
                                     >
                                         Cancel
@@ -593,7 +591,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                             </form>
                         </div>
                     </div>
-                </div>
+                </DialogLayer>
             )}
         </AppLayout>
     );
