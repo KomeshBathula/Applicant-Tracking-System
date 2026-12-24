@@ -67,3 +67,50 @@ logic stays unchanged; frontend browser checks cannot establish backend success.
 - `npm run build`: passed.
 - `npm run lint`: completed with 19 existing warnings, no errors.
 - No configured automated frontend test suite at baseline.
+
+## Final implementation notes
+
+- Prism Current is applied across candidate, recruiter, company-admin, super-admin,
+  sign-in, registration, and access-denied views. Company admins keep the recruiter
+  workspace with its distinct team-first overview. Platform administration has an
+  account-directory overview. Super-admin profile updates remain unavailable because
+  the current profile endpoint does not authorize that role.
+- Shared glass surfaces are limited to entry panels, navigation, summaries and
+  dialogs. Reading panels, forms and tables remain opaque. Both themes use the same
+  token roles. The sidebar state persists within the current tab; its control lives
+  in the top bar so the collapsed rail can center its logo and avatar.
+- Candidate application progress, interviews, jobs, resume upload, profile updates,
+  recruiter review, notes, scheduling, screening, company access and platform account
+  management retain existing endpoints and handlers. Browser fixtures are isolated
+  from real backend data and were not added to the application.
+- Resumes retain their existing format/size checks. Duplicate job and recruiter
+  submissions are guarded in the UI. Destructive posting/account actions use
+  confirmation dialogs. Dialogs portal outside route transforms, support Escape,
+  focus trapping/restoration and background scroll lock.
+- Responsive review covered 138 route/theme/viewport combinations at 1440, 768 and
+  390px. No horizontal document overflow or page errors were observed. Targeted
+  interaction checks passed for sidebar expand/collapse, dialog focus and Escape,
+  delete cancellation, team-access confirmation cancellation, sign-in validation,
+  theme toggle and the super-admin profile route. These used isolated API fixtures;
+  they do not verify live backend records or write operations.
+- Contrast sampling covered 58 text/status and surface pairs in both themes; the
+  smallest measured ratio was 4.78:1. Reduced-motion support is preserved and route
+  motion uses opacity only.
+- Final `npm run build`: passed. Final `npm run lint`: passed with no warnings.
+- Baseline `npm ci` succeeded. Its `npm audit` reported a high-severity Axios
+  advisory with an available update; Axios was not changed as part of this UI work.
+- No backend or schema files were changed. All redesign commits are local on `main`.
+  Do not push, create a pull request, merge, or otherwise write to GitHub.
+
+## Phase commit messages
+
+1. `docs: plan Prism Current redesign and validation phases`
+2. `style: establish Prism Current theme tokens and ambient canvas`
+3. `refactor: rebuild shared navigation controls and accessible glass dialogs`
+4. `style: redesign candidate progress discovery and interview workspace`
+5. `style: redesign recruiter worklist and application review dialogs`
+6. `style: redesign company team workspace and screening settings`
+7. `style: redesign platform directory and account administration`
+8. `style: unify public authentication and registration experience`
+9. `style: refine responsive resume upload control`
+10. `refactor: finalize frontend theme and interaction cleanup`

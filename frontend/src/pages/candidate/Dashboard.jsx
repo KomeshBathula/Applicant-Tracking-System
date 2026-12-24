@@ -3,7 +3,7 @@ import EmptyState from '../../components/EmptyState';
 import DialogLayer from '../../components/DialogLayer';
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/contexts';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 import SearchBar from '../../components/SearchBar';
@@ -299,6 +299,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } else if (activeTab === 'interviews') {
             fetchInterviews();
         }
+        // Filter values are submitted explicitly to avoid fetching on every typed character.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab]);
 
     // Re-fetch when search filters or page changes for Jobs

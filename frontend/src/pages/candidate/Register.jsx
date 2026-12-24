@@ -1,6 +1,6 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/contexts';
 import AuthShell from '../../components/AuthShell';
 
 const Register = () => {
@@ -80,7 +80,7 @@ const Register = () => {
             length: password.length >= 8,
             capital: /[A-Z]/.test(password),
             number: /[0-9]/.test(password),
-            special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
+            special: hasPasswordSpecialCharacter(password),
         });
     }, [password]);
 

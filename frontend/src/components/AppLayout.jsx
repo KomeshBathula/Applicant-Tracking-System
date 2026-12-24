@@ -1,6 +1,6 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/contexts';
 import ThemeToggle from './ThemeToggle';
 import ChangePasswordModal from './ChangePasswordModal';
 import api from '../services/api';

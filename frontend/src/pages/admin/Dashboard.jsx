@@ -1,9 +1,10 @@
+import { hasPasswordSpecialCharacter } from '../../utils/validation';
 import PageHeading from '../../components/PageHeading';
 import EmptyState from '../../components/EmptyState';
 import DialogLayer from '../../components/DialogLayer';
 import React, { useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/contexts';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 
@@ -127,7 +128,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
         }
 
         const pwd = password;
-        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) {
+        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !hasPasswordSpecialCharacter(pwd)) {
             setModalError('Initial password must be at least 8 characters long and contain at least one capital letter, one number, and one special character.');
             return;
         }
@@ -368,7 +369,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
                                                     </span>
                                                 </td>
                                                 <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
-                                                    {Boolean((user?.id && u.id === user.id) || (user?.email && u.email && u.email.toLowerCase() === user.email.toLowerCase())) ? (
+                                                    {((user?.id && u.id === user.id) || (user?.email && u.email && u.email.toLowerCase() === user.email.toLowerCase())) ? (
                                                         <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>-</span>
                                                     ) : (
                                                         <button

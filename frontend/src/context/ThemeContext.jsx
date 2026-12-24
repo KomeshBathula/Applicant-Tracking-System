@@ -1,6 +1,5 @@
-import React, { createContext, useState, useEffect } from 'react';
-
-export const ThemeContext = createContext(null);
+import React, { useState, useEffect } from 'react';
+import { ThemeContext } from './contexts';
 
 export const ThemeProvider = ({ children }) => {
     const [isDark, setIsDark] = useState(localStorage.getItem('theme') !== 'light');

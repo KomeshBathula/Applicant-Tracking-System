@@ -1,6 +1,7 @@
+import { hasPasswordSpecialCharacter } from '../utils/validation';
 import DialogLayer from './DialogLayer';
 import React, { useState, useContext, useEffect } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/contexts';
 
 const ChangePasswordModal = () => {
     const { user, changePassword, logout } = useContext(AuthContext);
@@ -25,7 +26,7 @@ const ChangePasswordModal = () => {
             length: newPassword.length >= 8,
             capital: /[A-Z]/.test(newPassword),
             number: /[0-9]/.test(newPassword),
-            special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword),
+            special: hasPasswordSpecialCharacter(newPassword),
         });
     }, [newPassword]);
 

@@ -1,9 +1,10 @@
+import { hasPasswordSpecialCharacter } from '../../utils/validation';
 import PageHeading from '../../components/PageHeading';
 import EmptyState from '../../components/EmptyState';
 import DialogLayer from '../../components/DialogLayer';
 import React, { useCallback, useContext, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/contexts';
 import AppLayout from '../../components/AppLayout';
 import api from '../../services/api';
 import SearchBar from '../../components/SearchBar';
@@ -27,6 +28,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
     const [recruitersData, setRecruitersData] = useState({ content: [], totalPages: 0, totalElements: 0, number: 0 });
     const [recruiterPage, setRecruiterPage] = useState(0);
     const [recruiterSearch, setRecruiterSearch] = useState('');
+    const recruiterSearchRef = useRef(recruiterSearch);
+    recruiterSearchRef.current = recruiterSearch;
     const [loadingRecruiters, setLoadingRecruiters] = useState(false);
     const [recruitersError, setRecruitersError] = useState('');
 
@@ -264,12 +267,12 @@ const Dashboard = ({ section = 'dashboard' }) => {
         }
     };
 
-    const fetchRecruiters = async (page = 0) => {
+    const fetchRecruiters = useCallback(async (page = 0) => {
         setLoadingRecruiters(true);
         setRecruitersError('');
         try {
             const res = await api.get('/company-admin/recruiters', {
-                params: { page, size: 10, search: recruiterSearch.trim() || undefined }
+                params: { page, size: 10, search: recruiterSearchRef.current.trim() || undefined }
             });
             if (res.data && res.data.success && res.data.data) {
                 setRecruitersData(res.data.data);
@@ -280,7 +283,13 @@ const Dashboard = ({ section = 'dashboard' }) => {
         } finally {
             setLoadingRecruiters(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        if (activeTab !== 'recruiters') return;
+        const timer = setTimeout(() => fetchRecruiters(0), recruiterSearch ? 300 : 0);
+        return () => clearTimeout(timer);
+    }, [activeTab, recruiterSearch, fetchRecruiters]);
 
     // Live Username Verification for Recruiter Modal
     useEffect(() => {
@@ -333,7 +342,7 @@ const Dashboard = ({ section = 'dashboard' }) => {
         }
 
         const pwd = recruiterPassword;
-        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) {
+        if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) || !hasPasswordSpecialCharacter(pwd)) {
             setRecruiterModalError('Initial password must be at least 8 characters long and contain at least one capital letter, one number, and one special character.');
             return;
         }
@@ -408,10 +417,8 @@ const Dashboard = ({ section = 'dashboard' }) => {
             fetchInterviews();
         } else if (activeTab === 'ai-config') {
             fetchAiConfig();
-        } else if (activeTab === 'recruiters') {
-            fetchRecruiters(0);
         }
-    }, [activeTab, user]);
+    }, [activeTab, user, fetchRecruiters]);
 
     const handleSearch = (filters) => {
         setSearchFilters(filters);
@@ -1888,6 +1895,8 @@ const ViewJobDetailsModal = ({ job, onClose }) => {
             fetchApplicants(0, search, statusFilter);
             fetchInterviewers();
         }
+        // Applicant filters are applied explicitly, not while the user is typing.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modalTab]);
 
     React.useEffect(() => {
