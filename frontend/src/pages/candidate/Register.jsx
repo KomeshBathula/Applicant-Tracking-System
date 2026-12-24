@@ -1,7 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import ThemeToggle from '../../components/ThemeToggle';
+import AuthShell from '../../components/AuthShell';
 
 const Register = () => {
     const { register, checkUsername, user } = useContext(AuthContext);
@@ -29,7 +29,7 @@ const Register = () => {
     });
 
     useEffect(() => {
-        document.title = "Candidate Registration - ATS Careers";
+        document.title = "Create candidate account — ATS";
         if (user) {
             navigate('/candidate/dashboard');
         }
@@ -127,77 +127,15 @@ const Register = () => {
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-primary)' }}>
-            {/* Topbar */}
-            <header className="topbar" style={{ padding: '0 2rem' }}>
-                <div className="topbar-left">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' }}>
-                        <img className="brand-mark brand-mark-large" src="/ats-mark.svg" alt="" aria-hidden="true" />
-                        <span style={{ color: 'var(--text-primary)' }}>ATS Careers</span>
-                    </div>
-                </div>
-                <div className="topbar-right">
-                    <ThemeToggle />
-                </div>
-            </header>
-
-            {/* Content Container */}
-            <div className="auth-split-container" style={{ flex: 1 }}>
-                {/* Left Panel: Application Info */}
-                <div className="auth-split-sidebar">
-                    <div style={{ maxWidth: '420px' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 1rem', borderRadius: '9999px', backgroundColor: 'var(--primary-light)', color: 'var(--primary-color)', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--border-color)' }}>
-                            <span>Candidate Portal</span>
-                        </div>
-
-                        <h2 style={{ fontSize: '2.25rem', fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', color: 'var(--text-primary)', marginBottom: '1.25rem' }}>
-                            Join Top Companies & Track Your Applications.
-                        </h2>
-
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '2rem' }}>
-                            Create your candidate profile to search active job listings, upload your resume, and communicate with hiring teams.
-                        </p>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                                Instant profile setup with unique username handle
-                            </div>
-                            <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                                Secure candidate data protection and resume storage
-                            </div>
-                            <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                                Real-time interview invitations and status tracking
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right Panel: Sign Up Form */}
-                <div className="auth-split-content">
-                    <div style={{ width: '100%', maxWidth: '400px', margin: '0 auto' }}>
-                        <div style={{ marginBottom: '2rem' }}>
-                            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Create Candidate Account</h2>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Fill in your details below to register as a candidate</p>
-                        </div>
-
-                        {signUpSuccess && (
-                            <div className="alert alert-success" style={{ marginBottom: '1.25rem' }}>
-                                {signUpSuccess}
-                            </div>
-                        )}
-
-                        {signUpError && (
-                            <div className="alert alert-danger" style={{ marginBottom: '1.25rem' }}>
-                                {signUpError}
-                            </div>
-                        )}
-
+        <AuthShell variant="register" title="Create your account" description="Start with your personal details." footer={<>Already registered? <Link to="/home">Sign in</Link></>}>
+            {signUpSuccess && <div className="alert alert-success" role="status">{signUpSuccess}</div>}
+            {signUpError && <div className="alert alert-danger" role="alert">{signUpError}</div>}
                         <form onSubmit={handleSubmit} noValidate>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="fullName">Full Name</label>
                                 <input
                                     type="text"
-                                    id="fullName"
+                                    id="fullName" autoComplete="name"
                                     className="form-control"
                                     placeholder="Enter your full name"
                                     value={fullName}
@@ -211,7 +149,7 @@ const Register = () => {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <label className="form-label" htmlFor="username">Username</label>
                                     {usernameStatus !== 'idle' && (
-                                        <span style={{
+                                        <span role="status" style={{
                                             fontSize: '0.78rem',
                                             fontWeight: 600,
                                             color: usernameStatus === 'available' ? 'var(--success-color)' :
@@ -231,7 +169,7 @@ const Register = () => {
                                     }}>@</span>
                                     <input
                                         type="text"
-                                        id="username"
+                                        id="username" autoComplete="username"
                                         className="form-control"
                                         style={{
                                             paddingLeft: '2.2rem',
@@ -250,7 +188,7 @@ const Register = () => {
                                 <label className="form-label" htmlFor="email">Email Address</label>
                                 <input
                                     type="email"
-                                    id="email"
+                                    id="email" autoComplete="email"
                                     className="form-control"
                                     placeholder="e.g. candidate@domain.com"
                                     value={email}
@@ -264,7 +202,7 @@ const Register = () => {
                                 <label className="form-label" htmlFor="password">Password</label>
                                 <input
                                     type="password"
-                                    id="password"
+                                    id="password" autoComplete="new-password"
                                     className="form-control"
                                     placeholder="Enter password"
                                     value={password}
@@ -308,17 +246,7 @@ const Register = () => {
                                 {signUpLoading ? 'Creating Account...' : 'Sign Up'}
                             </button>
                         </form>
-
-                        <div style={{ marginTop: '1.75rem', textAlign: 'center', fontSize: '0.9rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.25rem' }}>
-                            <span style={{ color: 'var(--text-secondary)' }}>Already have an account? </span>
-                            <Link to="/home" style={{ fontWeight: 700, color: 'var(--primary-color)', textDecoration: 'none' }}>
-                                Sign in
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </AuthShell>
     );
 };
 
