@@ -190,7 +190,7 @@ const Register = () => {
                                     type="email"
                                     id="email" autoComplete="email"
                                     className="form-control"
-                                    placeholder="e.g. candidate@domain.com"
+                                    placeholder="Email address"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     required

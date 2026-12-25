@@ -58,7 +58,7 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
             <div className="card-header">
                 <h3 className="card-title" style={{ fontSize: '1.15rem' }}>{titleText}</h3>
             </div>
-            
+
             <div className="card-body">
                 {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
@@ -66,48 +66,48 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
                     <div className="job-form-grid">
                         <div className="form-group job-form-wide">
                             <label className="form-label form-label-required" htmlFor="job-title">Job Title</label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="e.g. Senior Staff Frontend Engineer" 
-                                value={title} 
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Job title"
+                                value={title}
                                 id="job-title"
                                 required
-                                onChange={(e) => setTitle(e.target.value)} 
+                                onChange={(e) => setTitle(e.target.value)}
                             />
                         </div>
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-company">Company Name</label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="e.g. Tata Consultancy Services" 
-                                value={company} 
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Company name"
+                                value={company}
                                 id="job-company"
                                 required
-                                onChange={(e) => setCompany(e.target.value)} 
+                                onChange={(e) => setCompany(e.target.value)}
                             />
                         </div>
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-location">Location</label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="e.g. Bengaluru, Karnataka (Hybrid)" 
-                                value={location} 
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Location"
+                                value={location}
                                 id="job-location"
                                 required
-                                onChange={(e) => setLocation(e.target.value)} 
+                                onChange={(e) => setLocation(e.target.value)}
                             />
                         </div>
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-employment-type">Employment Type</label>
-                            <select 
-                                className="form-control" 
-                                value={employmentType} 
+                            <select
+                                className="form-control"
+                                value={employmentType}
                                 id="job-employment-type"
                                 onChange={(e) => setEmploymentType(e.target.value)}
                             >
@@ -120,35 +120,35 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-experience">Experience Required</label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="e.g. 5+ years" 
-                                value={experienceRequired} 
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Experience required"
+                                value={experienceRequired}
                                 id="job-experience"
                                 required
-                                onChange={(e) => setExperienceRequired(e.target.value)} 
+                                onChange={(e) => setExperienceRequired(e.target.value)}
                             />
                         </div>
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-salary">Salary Range</label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="e.g. ₹12 LPA - ₹18 LPA" 
-                                value={salaryRange} 
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Salary range"
+                                value={salaryRange}
                                 id="job-salary"
                                 required
-                                onChange={(e) => setSalaryRange(e.target.value)} 
+                                onChange={(e) => setSalaryRange(e.target.value)}
                             />
                         </div>
 
                         <div className="form-group">
                             <label className="form-label form-label-required" htmlFor="job-status">Job Status</label>
-                            <select 
-                                className="form-control" 
-                                value={status} 
+                            <select
+                                className="form-control"
+                                value={status}
                                 id="job-status"
                                 onChange={(e) => setStatus(e.target.value)}
                             >
@@ -159,14 +159,14 @@ const JobForm = ({ initialData, onSubmit, onCancel, titleText }) => {
 
                         <div className="form-group job-form-wide">
                             <label className="form-label form-label-required" htmlFor="job-description">Job Description</label>
-                            <textarea 
-                                className="form-control" 
-                                rows="8" 
-                                placeholder="Explain the role, requirements, benefits, and expectations..." 
-                                value={description} 
+                            <textarea
+                                className="form-control"
+                                rows="8"
+                                placeholder="Explain the role, requirements, benefits, and expectations..."
+                                value={description}
                                 id="job-description"
                                 required
-                                onChange={(e) => setDescription(e.target.value)} 
+                                onChange={(e) => setDescription(e.target.value)}
                                 style={{ resize: 'vertical' }}
                             />
                         </div>
