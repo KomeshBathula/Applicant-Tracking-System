@@ -9,6 +9,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Component
 public class DatabaseInitializer implements CommandLineRunner {
@@ -29,6 +32,7 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     @Override
+    @Transactional
     public void run(String... args) throws Exception {
         // Initialize roles if they don't exist
         for (RoleName roleName : RoleName.values()) {
@@ -67,6 +71,9 @@ public class DatabaseInitializer implements CommandLineRunner {
                 .or(() -> userRepository.findByUsername(username))
                 .orElseGet(User::new);
 
+        ensureEmailAvailable(email, user);
+        ensureUsernameAvailable(username, user);
+
         user.setFullName(fullName);
         user.setUsername(username);
         user.setEmail(email);
@@ -75,5 +82,21 @@ public class DatabaseInitializer implements CommandLineRunner {
         user.setCompany(company);
         user.setEnabled(true);
         userRepository.save(user);
+    }
+
+    private void ensureEmailAvailable(String email, User user) {
+        userRepository.findByEmail(email)
+                .filter(existing -> !Objects.equals(existing.getId(), user.getId()))
+                .ifPresent(existing -> {
+                    throw new IllegalStateException("Cannot seed demo account: email is already assigned to another user.");
+                });
+    }
+
+    private void ensureUsernameAvailable(String username, User user) {
+        userRepository.findByUsername(username)
+                .filter(existing -> !Objects.equals(existing.getId(), user.getId()))
+                .ifPresent(existing -> {
+                    throw new IllegalStateException("Cannot seed demo account: username is already assigned to another user.");
+                });
     }
 }
