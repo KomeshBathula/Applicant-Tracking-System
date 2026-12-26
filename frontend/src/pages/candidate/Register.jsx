@@ -2,6 +2,7 @@ import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/contexts';
 import AuthShell from '../../components/AuthShell';
+import { hasPasswordSpecialCharacter } from '../../utils/validation';
 
 const Register = () => {
     const { register, checkUsername, user } = useContext(AuthContext);
