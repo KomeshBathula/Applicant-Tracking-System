@@ -13,6 +13,10 @@
 .btn-lg { min-height: 48px; padding: 12px 20px; }
 .btn-block { width: 100%; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.sign-in-loading-state { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.sign-in-spinner { width: 15px; height: 15px; box-sizing: border-box; flex: 0 0 15px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sign-in-spin 700ms linear infinite; }
+@keyframes sign-in-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sign-in-spinner { animation-duration: 1.4s; } }
 .btn.icon-button, .notification-bell-btn { width: 40px; height: 40px; padding: 0; flex: 0 0 40px; display: inline-flex; align-items: center; justify-content: center; }
 .sidebar-toggle svg { width: 20px; height: 20px; }
 .form-group { margin-bottom: 20px; min-width: 0; }

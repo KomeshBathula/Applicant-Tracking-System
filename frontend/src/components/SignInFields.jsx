@@ -14,7 +14,14 @@ export default function SignInFields({ identifier, password, onIdentifierChange,
                 <label className="form-label" htmlFor={`${id}-password`}>Password</label>
                 <input id={`${id}-password`} type="password" autoComplete="current-password" className="form-control" placeholder="Your password" value={password} onChange={event => onPasswordChange(event.target.value)} required />
             </div>
-            <button type="submit" className="btn btn-primary btn-block" disabled={loading}>{loading ? 'Signing in…' : submitLabel}</button>
+            <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+                {loading ? (
+                    <span className="sign-in-loading-state" role="status">
+                        <span className="sign-in-spinner" aria-hidden="true" />
+                        <span>Signing you in…</span>
+                    </span>
+                ) : submitLabel}
+            </button>
         </form>
     );
 }
