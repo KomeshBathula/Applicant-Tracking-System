@@ -63,6 +63,7 @@ function AppRoutes() {
                         <Route path="/recruiter/jobs" element={<ProtectedRoute allowedRoles={['RECRUITER', 'COMPANY_ADMIN', 'ADMIN']}><RecruiterDashboard section="jobs" /></ProtectedRoute>} />
                         <Route path="/recruiter/candidates" element={<ProtectedRoute allowedRoles={['RECRUITER', 'COMPANY_ADMIN', 'ADMIN']}><RecruiterDashboard section="candidates" /></ProtectedRoute>} />
                         <Route path="/recruiter/interviews" element={<ProtectedRoute allowedRoles={['RECRUITER', 'COMPANY_ADMIN', 'ADMIN']}><RecruiterDashboard section="interviews" /></ProtectedRoute>} />
+                        <Route path="/recruiter/bulk-analyzer" element={<ProtectedRoute allowedRoles={['RECRUITER', 'ADMIN']}><RecruiterDashboard section="bulk-analyzer" /></ProtectedRoute>} />
                         <Route path="/recruiter/profile" element={<ProtectedRoute allowedRoles={['RECRUITER', 'COMPANY_ADMIN', 'ADMIN']}><RecruiterDashboard section="profile" /></ProtectedRoute>} />
                         <Route path="/recruiter/ai-config" element={<ProtectedRoute allowedRoles={['COMPANY_ADMIN', 'ADMIN']}><RecruiterDashboard section="ai-config" /></ProtectedRoute>} />
                         <Route path="/recruiter/recruiters" element={<ProtectedRoute allowedRoles={['COMPANY_ADMIN']}><RecruiterDashboard section="recruiters" /></ProtectedRoute>} />

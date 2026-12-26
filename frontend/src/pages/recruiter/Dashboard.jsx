@@ -642,6 +642,21 @@ const Dashboard = ({ section = 'dashboard' }) => {
             )
         },
         {
+            id: 'bulk-analyzer',
+            label: 'Bulk Analyzer',
+            path: '/recruiter/bulk-analyzer',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M7 3h7l5 5v4"></path>
+                    <path d="M7 3a2 2 0 0 0-2 2v2"></path>
+                    <path d="M5 11v8a2 2 0 0 0 2 2h8"></path>
+                    <path d="M14 3v5h5"></path>
+                    <path d="m18.5 14 .6 1.8L21 16.5l-1.9.7-.6 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"></path>
+                    <path d="m11 8 .4 1.2 1.1.4-1.1.4L11 11l-.4-1-.9-.4.9-.4.4-1.2z"></path>
+                </svg>
+            )
+        },
+        {
             id: 'profile',
             label: 'Profile',
             path: '/recruiter/profile',
@@ -930,6 +945,37 @@ const Dashboard = ({ section = 'dashboard' }) => {
                         )}
                     </div>
                 </div>
+            )}
+
+            {activeTab === 'bulk-analyzer' && (
+                <section className="bulk-analyzer-page" aria-labelledby="bulk-analyzer-title">
+                    <PageHeading eyebrow="Recruiter workspace" title="Bulk Analyzer" />
+                    <div className="bulk-analyzer-panel">
+                        <div className="bulk-analyzer-visual" aria-hidden="true">
+                            <div className="bulk-analyzer-orbit" />
+                            <div className="bulk-analyzer-orbit bulk-analyzer-orbit-inner" />
+                            <div className="bulk-analyzer-document bulk-analyzer-document-back" />
+                            <div className="bulk-analyzer-document bulk-analyzer-document-middle" />
+                            <div className="bulk-analyzer-document bulk-analyzer-document-main">
+                                <div className="bulk-analyzer-document-mark" />
+                                <div className="bulk-analyzer-document-lines">
+                                    <span />
+                                    <span />
+                                    <span />
+                                </div>
+                                <div className="bulk-analyzer-document-footer" />
+                            </div>
+                            <div className="bulk-analyzer-scan-line" />
+                            <span className="bulk-analyzer-spark bulk-analyzer-spark-one" />
+                            <span className="bulk-analyzer-spark bulk-analyzer-spark-two" />
+                        </div>
+                        <div className="bulk-analyzer-copy">
+                            <span className="bulk-analyzer-status"><span aria-hidden="true" />In development</span>
+                            <h2 id="bulk-analyzer-title">A new review workspace is taking shape.</h2>
+                            <p>Bulk Analyzer is under development and isn’t available yet.</p>
+                        </div>
+                    </div>
+                </section>
             )}
 
             {activeTab === 'profile' && (
