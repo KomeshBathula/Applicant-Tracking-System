@@ -176,8 +176,8 @@ public class JobServiceImpl implements JobService {
 
         for (Job job : allJobs) {
             boolean canViewJob = isAdmin
-                    || (isCompanyAdmin && companyId != null && job.getCompany() != null
-                            && companyId.equals(job.getCompany().getId()))
+                    || (isCompanyAdmin && companyId != null && job.getCompanyEntity() != null
+                            && companyId.equals(job.getCompanyEntity().getId()))
                     || (!isCompanyAdmin && job.getRecruiter() != null
                             && job.getRecruiter().getId().equals(user.getId()));
             if (canViewJob) {
