@@ -161,20 +161,26 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<String, Long> getJobStats(String recruiterEmail) {
-        User user = userRepository.findByEmail(recruiterEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + recruiterEmail));
+    public Map<String, Long> getJobStats(String userEmail) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
 
         List<Job> allJobs = jobRepository.findAll();
         boolean isAdmin = user.getRole().getRoleName() == RoleName.ROLE_ADMIN;
+        boolean isCompanyAdmin = user.getRole().getRoleName() == RoleName.ROLE_COMPANY_ADMIN;
+        Long companyId = user.getCompany() != null ? user.getCompany().getId() : null;
 
         long total = 0;
         long open = 0;
         long closed = 0;
 
         for (Job job : allJobs) {
-            // Admin sees global stats; Recruiters see their own stats
-            if (isAdmin || job.getRecruiter().getId().equals(user.getId())) {
+            boolean canViewJob = isAdmin
+                    || (isCompanyAdmin && companyId != null && job.getCompany() != null
+                            && companyId.equals(job.getCompany().getId()))
+                    || (!isCompanyAdmin && job.getRecruiter() != null
+                            && job.getRecruiter().getId().equals(user.getId()));
+            if (canViewJob) {
                 total++;
                 if (job.getStatus() == JobStatus.OPEN) {
                     open++;

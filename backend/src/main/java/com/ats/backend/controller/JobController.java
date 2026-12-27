@@ -100,8 +100,8 @@ public class JobController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    @Operation(summary = "Get job counts stats", description = "Restricted to RECRUITER or ADMIN roles.")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'COMPANY_ADMIN', 'ADMIN')")
+    @Operation(summary = "Get job counts stats", description = "Recruiters see their own jobs, Company Admins see their company jobs, and Admins see platform-wide totals.")
     public ResponseEntity<ApiResponse<Map<String, Long>>> getJobStats(Principal principal) {
         Map<String, Long> stats = jobService.getJobStats(principal.getName());
         return ResponseEntity.ok(ApiResponse.success("Job stats retrieved successfully", stats));
