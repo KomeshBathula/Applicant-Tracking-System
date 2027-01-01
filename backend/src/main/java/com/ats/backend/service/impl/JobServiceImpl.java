@@ -175,6 +175,7 @@ public class JobServiceImpl implements JobService {
         long closed = 0;
 
         for (Job job : allJobs) {
+            // Admins see platform totals, company admins their tenant, and recruiters their own jobs.
             boolean canViewJob = isAdmin
                     || (isCompanyAdmin && companyId != null && job.getCompanyEntity() != null
                             && companyId.equals(job.getCompanyEntity().getId()))
